@@ -1,0 +1,13 @@
+namespace tests.core_spec
+
+test "core package resolves and an empty ruleset ignores" {
+  let rules: Vec<blood_safari_extension.safari_core.rule.Rule> = []
+  let d = blood_safari_extension.safari_core.matcher.match_request(
+    rules,
+    "https://example.com",
+    1,
+    "",
+    "GET",
+  )
+  assert d.action == blood_safari_extension.safari_core.rule.ACTION_IGNORE
+}

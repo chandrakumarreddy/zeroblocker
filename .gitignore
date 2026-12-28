@@ -1,0 +1,9 @@
+.blood/
+.build/
+build/
+swift/
+target/
+app/*.xcodeproj/
+*.zip
+.DS_Store
+app/Config/Local.xcconfig

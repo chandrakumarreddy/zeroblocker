@@ -1,0 +1,58 @@
+name: BloodSafari
+options:
+  deploymentTarget:
+    iOS: "17.4"
+    macOS: "15.0"
+configFiles:
+  Debug: Config/App.xcconfig
+  Release: Config/App.xcconfig
+packages:
+  SafariCore:
+    path: ../swift/SafariCore
+targets:
+  HostApp:
+    type: application
+    platform: [iOS, macOS]
+    sources: [HostApp]
+    settings:
+      base:
+        PRODUCT_NAME: BloodBlocker
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)
+        CODE_SIGN_ENTITLEMENTS: HostApp/${platform}.entitlements
+        ENABLE_HARDENED_RUNTIME: YES
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Blood Blocker
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+    dependencies:
+      - target: ContentBlockerExtension_${platform}
+      - target: WebExtension_${platform}
+    scheme: {}
+  ContentBlockerExtension:
+    type: app-extension
+    platform: [iOS, macOS]
+    sources: [ContentBlockerExtension]
+    settings:
+      base:
+        PRODUCT_NAME: ContentBlockerExtension
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).content-blocker
+        CODE_SIGN_ENTITLEMENTS: ContentBlockerExtension/${platform}.entitlements
+        ENABLE_HARDENED_RUNTIME: YES
+        INFOPLIST_FILE: ContentBlockerExtension/Info.plist
+    dependencies:
+      - package: SafariCore
+      - sdk: SafariServices.framework
+  WebExtension:
+    type: app-extension
+    platform: [iOS, macOS]
+    sources: [WebExtension]
+    settings:
+      base:
+        PRODUCT_NAME: WebExtension
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).web-extension
+        CODE_SIGN_ENTITLEMENTS: WebExtension/${platform}.entitlements
+        ENABLE_HARDENED_RUNTIME: YES
+        INFOPLIST_FILE: WebExtension/Info.plist
+    dependencies:
+      - package: SafariCore
+      - sdk: SafariServices.framework

@@ -1,0 +1,38 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: |
+          curl -fsSL https://blood-lang.org/install.sh | sh
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+          brew install --quiet xcodegen
+      - name: Blood check and test
+        run: |
+          blood pkg fetch
+          blood check
+          blood test
+      - name: Build SafariCore
+        run: ./scripts/build-core.sh
+      - name: Swift tests
+        run: swift test --package-path swift/SafariCore
+      - name: Build apps
+        working-directory: app
+        run: |
+          xcodegen generate --quiet
+          xcodebuild -quiet -project BloodSafari.xcodeproj -scheme HostApp_macOS \
+            -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build
+          xcodebuild -quiet -project BloodSafari.xcodeproj -scheme HostApp_iOS \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build
