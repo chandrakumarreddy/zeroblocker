@@ -3,7 +3,7 @@ import OSLog
 import SafariCore
 
 final class ContentBlockerRequestHandler: NSObject, NSExtensionRequestHandling {
-    private let logger = Logger(subsystem: "BloodBlocker", category: "ContentBlocker")
+    private let logger = Logger(subsystem: "ZeroBlocker", category: "ContentBlocker")
 
     func beginRequest(with context: NSExtensionContext) {
         guard let url = rulesURL(), let attachment = NSItemProvider(contentsOf: url) else {

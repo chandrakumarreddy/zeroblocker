@@ -1,4 +1,4 @@
-name: BloodSafari
+name: ZeroBlocker
 options:
   deploymentTarget:
     iOS: "17.4"
@@ -16,12 +16,12 @@ targets:
     sources: [HostApp]
     settings:
       base:
-        PRODUCT_NAME: BloodBlocker
+        PRODUCT_NAME: ZeroBlocker
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)
         CODE_SIGN_ENTITLEMENTS: HostApp/${platform}.entitlements
         ENABLE_HARDENED_RUNTIME: YES
         GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_CFBundleDisplayName: Blood Blocker
+        INFOPLIST_KEY_CFBundleDisplayName: ZeroBlocker
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
     dependencies:

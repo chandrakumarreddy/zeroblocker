@@ -1,4 +1,4 @@
-# blood-safari-app
+# ZeroBlocker
 
 Safari content blocker and web extension for macOS and iOS, built on
 [blood-safari-extension](https://github.com/chandrakumarreddy/blood-safari-extension).
@@ -8,7 +8,7 @@ Safari content blocker and web extension for macOS and iOS, built on
 Needs Blood 0.0.25, Xcode, and XcodeGen (`brew install xcodegen`).
 
     ./scripts/build-core.sh
-    cd app && xcodegen generate && open BloodSafari.xcodeproj
+    cd app && xcodegen generate && open ZeroBlocker.xcodeproj
 
 `build-core.sh` builds Blood's `blood-swift` tool once, then generates
 `swift/SafariCore`. Run it again after changing the Blood dependency.

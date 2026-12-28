@@ -1,4 +1,4 @@
-APP_BUNDLE_ID = io.github.chandrakumarreddy.bloodsafari
+APP_BUNDLE_ID = io.github.chandrakumarreddy.zeroblocker
 APP_GROUP_ID[sdk=iphone*] = group.$(APP_BUNDLE_ID)
 APP_GROUP_ID[sdk=macosx*] = $(DEVELOPMENT_TEAM).$(APP_BUNDLE_ID)
 MARKETING_VERSION = 0.1.0

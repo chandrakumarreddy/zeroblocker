@@ -2,7 +2,7 @@ import SafariServices
 import SwiftUI
 
 @main
-struct BloodBlockerApp: App {
+struct ZeroBlockerApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
@@ -15,7 +15,7 @@ struct ContentView: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            Text("Blood Blocker").font(.title)
+            Text("ZeroBlocker").font(.title)
             Text(status).multilineTextAlignment(.center)
             Button("Reload rules") {
                 Task { await reload() }
