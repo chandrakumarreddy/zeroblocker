@@ -6,7 +6,8 @@ subscriptions, accounts, or ads. Built on
 
 ## Status
 
-In development, with no prebuilt downloads yet. Build from source.
+In development. An unsigned [preview for Apple silicon Macs](https://github.com/chandrakumarreddy/zeroblocker/releases/tag/preview-0.1.0-2)
+is ready to download. For iPhone, iPad, and Apple Vision Pro, build from source.
 
 - The app downloads filter lists from their publishers, compiles them into Safari
   rules on your device, and loads them into six content blockers.
