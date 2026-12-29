@@ -12,14 +12,28 @@ struct SharedStore: Sendable {
             FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: $0)
         }
         self.init(
-            directory: container ?? URL.applicationSupportDirectory.appendingPathComponent("ZeroBlocker"),
-            isShared: container != nil
+            container: container,
+            fallback: URL.applicationSupportDirectory.appendingPathComponent("ZeroBlocker")
         )
+    }
+
+    init(container: URL?, fallback: URL) {
+        let usable = container.flatMap { Self.isWritable($0) ? $0 : nil }
+        self.init(directory: usable ?? fallback, isShared: usable != nil)
     }
 
     init(directory: URL, isShared: Bool) {
         self.directory = directory
         self.isShared = isShared
+    }
+
+    private static func isWritable(_ directory: URL) -> Bool {
+        do {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        } catch {
+            return false
+        }
+        return FileManager.default.isWritableFile(atPath: directory.path)
     }
 
     func loadPreferences() throws -> Preferences {
