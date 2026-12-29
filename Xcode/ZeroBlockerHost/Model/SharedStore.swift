@@ -26,10 +26,13 @@ struct SharedStore: Sendable {
     private static func isWritable(_ directory: URL) -> Bool {
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            let probe = directory.appendingPathComponent(".write-check-\(UUID().uuidString)")
+            try Data().write(to: probe)
+            try FileManager.default.removeItem(at: probe)
+            return true
         } catch {
             return false
         }
-        return FileManager.default.isWritableFile(atPath: directory.path)
     }
 
     func loadPreferences() throws -> Preferences {
