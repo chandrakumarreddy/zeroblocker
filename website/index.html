@@ -25,7 +25,7 @@
 <a href="#privacy">Privacy</a>
 <a href="#questions">Questions</a>
 </nav>
-<a class="button ink" href="#install">Build it</a>
+<a class="button ink" href="#install">Download</a>
 <i class="progress" aria-hidden="true"></i>
 </header>
 
@@ -36,10 +36,10 @@
 <div class="pitch">
 <p>ZeroBlocker is a free, open source ad blocker for Safari on iPhone, iPad, Mac and Apple Vision Pro.</p>
 <div class="actions">
-<a class="button ink" href="#install">Build it yourself</a>
+<a class="button ink" href="https://github.com/chandrakumarreddy/zeroblocker/releases/download/preview-0.1.0/ZeroBlocker-0.1.0-unsigned.dmg">Download for Mac</a>
 <a class="button clear" href="https://github.com/chandrakumarreddy/zeroblocker">Read the code</a>
 </div>
-<p class="fine">In development. No ready-made download yet.</p>
+<p class="fine">Preview for macOS 15 or later on Apple silicon. It needs <a href="#install">a few extra steps</a>.</p>
 </div>
 <button class="pause" id="motion" type="button" hidden>Pause motion</button>
 </section>
@@ -260,29 +260,33 @@
 <p class="lead">ZeroBlocker is still being built. This is what has been tested and what has not.</p>
 </div>
 <div class="columns">
-<div><h3>Works in Safari</h3><p>The content blockers and the popup, tested in the iPhone simulator.</p></div>
+<div><h3>Works in Safari on iPhone</h3><p>The content blockers and the popup, tested in the iPhone simulator.</p></div>
 <div><h3>Has automated tests only</h3><p>The page scripts, which include YouTube, X and fingerprinting protection. They have not been checked in Safari yet.</p></div>
-<div><h3>Not tested yet</h3><p>iCloud sync, Mac app updates and the optional tracker filter for other iPhone apps. They need a signed build. The Vision Pro app builds but has not been tested.</p></div>
+<div><h3>Not tested yet</h3><p>iCloud sync, Mac app updates and the optional tracker filter for other iPhone apps. They need a signed build. Blocking in Safari on a Mac has not been confirmed yet. The Vision Pro app builds but has not been tested.</p></div>
 </div>
 </section>
 
 <section class="install" id="install">
 <div>
-<h2>Build it in five lines</h2>
-<p class="lead">You need an Apple silicon Mac with macOS 15 or later and Xcode. The Mac guide lists the other tools to set up first.</p>
+<h2>Download it for Mac</h2>
+<p class="lead">For Apple silicon Macs with macOS 15 or later. This is an early preview, and Apple has not checked it.</p>
+<p class="get"><a class="button ink" href="https://github.com/chandrakumarreddy/zeroblocker/releases/download/preview-0.1.0/ZeroBlocker-0.1.0-unsigned.dmg">Download DMG</a><a class="button clear" href="https://github.com/chandrakumarreddy/zeroblocker/releases/download/preview-0.1.0/ZeroBlocker-0.1.0-mac.zip">Download app (.zip)</a></p>
+<p class="fine">The DMG is 0.8 MB and the zip is 1.2 MB. Both hold the same app.</p>
 <ul class="devices">
-<li><a href="https://github.com/chandrakumarreddy/zeroblocker/blob/main/docs/INSTALL-macOS.md"><b>Mac</b><span>macOS 15 or later, Apple silicon</span></a></li>
-<li><a href="https://github.com/chandrakumarreddy/zeroblocker/blob/main/docs/INSTALL-iOS.md"><b>iPhone and iPad</b><span>iOS or iPadOS 17.4 or later</span></a></li>
-<li><a href="https://github.com/chandrakumarreddy/zeroblocker/blob/main/docs/INSTALL-visionOS.md"><b>Apple Vision Pro</b><span>visionOS 2 or later</span></a></li>
+<li><a href="https://github.com/chandrakumarreddy/zeroblocker/blob/main/docs/INSTALL-iOS.md"><b>iPhone and iPad</b><span>No direct download, because Apple requires a signed app. See the guide.</span></a></li>
+<li><a href="https://github.com/chandrakumarreddy/zeroblocker/blob/main/docs/INSTALL-visionOS.md"><b>Apple Vision Pro</b><span>No direct download yet. See the guide.</span></a></li>
 </ul>
 </div>
-<div class="terminal">
-<div><span>Build the Mac app</span><button type="button" id="copy">Copy</button></div>
-<pre tabindex="0"><code id="commands">git clone https://github.com/chandrakumarreddy/zeroblocker.git
-cd zeroblocker
-make bootstrap
-make mac
-open build/ZeroBlocker.app</code></pre>
+<div class="steps">
+<h3>Open it the first time</h3>
+<ol>
+<li>Move ZeroBlocker to your Applications folder and open it. macOS will block it.</li>
+<li>Open System Settings, then Privacy &amp; Security. Scroll down and choose Open Anyway.</li>
+<li>In Safari’s Advanced settings, turn on “Show features for web developers”.</li>
+<li>In Safari’s Developer settings, turn on “Allow unsigned extensions”.</li>
+<li>In Safari’s Extensions settings, turn on all seven entries that start with ZeroBlocker.</li>
+</ol>
+<p>Safari turns off “Allow unsigned extensions” each time it quits, so repeat step 4 when you open it again.</p>
 </div>
 </section>
 
@@ -290,7 +294,7 @@ open build/ZeroBlocker.app</code></pre>
 <h2>Questions</h2>
 <div>
 <details><summary>What does it cost?</summary><p>Nothing. There are no subscriptions, purchases or ads, and no feature is held back. The code uses the MIT license.</p></details>
-<details><summary>Why isn’t it on the App Store?</summary><p>ZeroBlocker is still in development and is shared as source code. You build it yourself for now.</p></details>
+<details><summary>Why isn’t it on the App Store?</summary><p>ZeroBlocker is still in development and the Mac app is an early preview.</p></details>
 <details><summary>How long does it stay on my iPhone?</summary><p>A build signed with a free Apple ID runs for 7 days before you need to install it again. With a paid developer account it lasts up to a year.</p></details>
 <details><summary>What if it breaks a website?</summary><p>Open the popup on that site and answer No. You can still keep trackers blocked there.</p></details>
 <details><summary>Is the blocked count exact?</summary><p>No. Safari does not tell extensions what it blocked, so ZeroBlocker lists the items that did not load and match your filters. The count resets when the page loads again.</p></details>

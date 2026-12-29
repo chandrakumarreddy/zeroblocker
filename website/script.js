@@ -60,16 +60,3 @@ function drawProgress() {
 addEventListener("scroll", drawProgress, { passive: true });
 addEventListener("resize", drawProgress);
 drawProgress();
-
-const copy = one("#copy");
-
-copy.addEventListener("click", async () => {
-  try {
-    await navigator.clipboard.writeText(one("#commands").textContent);
-    copy.textContent = "Copied";
-  } catch {
-    getSelection().selectAllChildren(one("#commands"));
-    copy.textContent = "Selected";
-  }
-  setTimeout(() => { copy.textContent = "Copy"; }, 2000);
-});
