@@ -75,7 +75,7 @@ final class RuleCheckTests: XCTestCase {
     func testExceptionPlacedBeforeTheBlockIsViolated() {
         assertViolated(
             exceptions([block("ads.test"), allow("ads.test")], [allow("ads.test"), block("ads.test")]),
-            naming: "Analytics and Social blocks it"
+            naming: "Social blocks it"
         )
     }
 
