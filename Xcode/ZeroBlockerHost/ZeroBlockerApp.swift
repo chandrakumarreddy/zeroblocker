@@ -3,23 +3,41 @@ import SwiftUI
 @main
 struct ZeroBlockerApp: App {
     @State private var model: AppModel
+    #if os(macOS)
+    @NSApplicationDelegateAdaptor private var delegate: AppDelegate
+    #endif
 
     init() {
         let model = AppModel()
         _model = State(initialValue: model)
-        #if !os(macOS)
+        #if os(macOS)
+        delegate.model = model
+        #else
         BackgroundUpdate.register(model)
         #endif
     }
 
     var body: some Scene {
+        #if os(macOS)
+        Window("ZeroBlocker", id: AppDelegate.windowID) {
+            RootView()
+                .environment(model)
+                .preferredColorScheme(.dark)
+        }
+        .defaultSize(width: 900, height: 680)
+        .defaultLaunchBehavior(.suppressed)
+        .restorationBehavior(.disabled)
+        MenuBarExtra {
+            MenuBarMenu(model: model, delegate: delegate)
+        } label: {
+            MenuBarIcon(model: model, delegate: delegate)
+        }
+        #else
         WindowGroup {
             RootView()
                 .environment(model)
                 .preferredColorScheme(.dark)
         }
-        #if os(macOS)
-        .defaultSize(width: 900, height: 680)
         #endif
     }
 }
@@ -43,9 +61,6 @@ struct RootView: View {
         .onChange(of: scenePhase) {
             if scenePhase == .background { BackgroundUpdate.schedule(model) }
         }
-        #endif
-        #if os(macOS)
-        .task { _ = Updater.shared }
         #endif
         .alert("ZeroBlocker", isPresented: Binding(
             get: { model.message != nil },

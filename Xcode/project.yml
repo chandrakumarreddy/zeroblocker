@@ -75,6 +75,7 @@ targets:
         "ASSETCATALOG_COMPILER_APPICON_NAME[sdk=iphone*]": AppIcon
         "ASSETCATALOG_COMPILER_APPICON_NAME[sdk=macosx*]": AppIcon
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
+        "INFOPLIST_KEY_LSUIElement[sdk=macosx*]": YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight

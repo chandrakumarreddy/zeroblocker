@@ -74,6 +74,10 @@ struct OnboardingView: View {
             .multilineTextAlignment(.center)
             .foregroundStyle(.secondary)
         OpenSafariSettingsButton()
+        #if os(macOS)
+        Label("Find ZeroBlocker under the shield in the menu bar.", systemImage: "menubar.arrow.up.rectangle")
+            .foregroundStyle(.secondary)
+        #endif
     }
 
     private func card(_ title: String, _ symbol: String, _ text: String) -> some View {
