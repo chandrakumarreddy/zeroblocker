@@ -37,7 +37,10 @@ targets:
   ZeroBlockerHost:
     type: application
     platform: [iOS, macOS, visionOS]
-    sources: [ZeroBlockerHost]
+    sources:
+      - path: ZeroBlockerHost
+      - path: ../filters/starter.json
+        buildPhase: resources
     settings:
       base:
         PRODUCT_NAME: ZeroBlocker
@@ -45,6 +48,7 @@ targets:
         CODE_SIGN_ENTITLEMENTS: ZeroBlockerHost/iOS.entitlements
         "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": ZeroBlockerHost/macOS.entitlements
         ENABLE_HARDENED_RUNTIME: YES
+        INFOPLIST_FILE: ZeroBlockerHost/Info.plist
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: ZeroBlocker
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
@@ -59,6 +63,18 @@ targets:
       - target: ContentBlockerAdult_${platform}
       - target: WebExtension_${platform}
     scheme: {}
+  ZeroBlockerTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: ../tests/ZeroBlockerTests
+      - path: ZeroBlockerHost/Model
+      - path: ../filters/starter.json
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).tests
+        GENERATE_INFOPLIST_FILE: YES
   ContentBlockerAds:
     templates: [ContentBlocker]
     templateAttributes:
@@ -93,3 +109,10 @@ targets:
         INFOPLIST_FILE: WebExtension/Info.plist
     dependencies:
       - package: SafariCore
+schemes:
+  ZeroBlockerTests:
+    build:
+      targets:
+        ZeroBlockerTests: [test]
+    test:
+      targets: [ZeroBlockerTests]

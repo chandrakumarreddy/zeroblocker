@@ -30,6 +30,8 @@ jobs:
         run: ./scripts/build-core.sh
       - name: Swift tests
         run: swift test --package-path swift/SafariCore
+      - name: App tests
+        run: make test
       - name: Build apps
         working-directory: Xcode
         run: |

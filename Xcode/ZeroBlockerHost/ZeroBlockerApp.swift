@@ -1,68 +1,41 @@
-import SafariCore
-import SafariServices
 import SwiftUI
 
 @main
 struct ZeroBlockerApp: App {
+    @State private var model = AppModel()
+
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            RootView()
+                .environment(model)
         }
+        #if os(macOS)
+        .defaultSize(width: 480, height: 640)
+        #endif
     }
 }
 
-struct ContentView: View {
+struct RootView: View {
+    @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
-    @State private var statuses: [ContentBlocker: String] = [:]
+    @AppStorage("hasOnboarded") private var hasOnboarded = false
 
     var body: some View {
-        Form {
-            Section("Safari extensions") {
-                ForEach(ContentBlocker.allCases) { blocker in
-                    LabeledContent(blocker.name, value: statuses[blocker] ?? "Checking")
-                }
-                Button("Reload rules") {
-                    Task { await reload() }
-                }
-            }
-            Section {
-                LabeledContent("Rule engine", value: engineVersion)
-            } footer: {
-                Text("Turn the extensions on in Safari's extension settings.")
+        @Bindable var model = model
+        Group {
+            if hasOnboarded {
+                NavigationStack { HomeView() }
+            } else {
+                OnboardingView { hasOnboarded = true }
             }
         }
-        .formStyle(.grouped)
-        .task(id: scenePhase) { await refresh() }
-    }
-
-    private var engineVersion: String {
-        let version = SafariCore.version()
-        return "\(version >> 16).\(version >> 8 & 0xFF).\(version & 0xFF)"
-    }
-
-    private func refresh() async {
-        for blocker in ContentBlocker.allCases {
-            do {
-                let state = try await SFContentBlockerManager.stateOfContentBlocker(
-                    withIdentifier: blocker.bundleIdentifier
-                )
-                statuses[blocker] = state.isEnabled ? "On" : "Off"
-            } catch {
-                statuses[blocker] = "Not found"
-            }
-        }
-    }
-
-    private func reload() async {
-        for blocker in ContentBlocker.allCases {
-            do {
-                try await SFContentBlockerManager.reloadContentBlocker(
-                    withIdentifier: blocker.bundleIdentifier
-                )
-                statuses[blocker] = "Reloaded"
-            } catch {
-                statuses[blocker] = "Reload failed"
-            }
+        .task(id: scenePhase) { await model.refresh() }
+        .alert("ZeroBlocker", isPresented: Binding(
+            get: { model.message != nil },
+            set: { if !$0 { model.message = nil } }
+        )) {
+        } message: {
+            Text(model.message ?? "")
         }
     }
 }
