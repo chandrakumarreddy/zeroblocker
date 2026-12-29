@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ZeroBlocker: free ad blocker for Safari</title>
+<meta name="description" content="A free, open source Safari ad blocker for iPhone, iPad, Mac and Apple Vision Pro. No account, no subscription, no analytics.">
+<meta name="theme-color" content="#0a0d1c">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ZeroBlocker: free ad blocker for Safari">
+<meta property="og:description" content="Blocks ads, trackers and annoyances in Safari. Free and open source.">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/styles.css">
+<script src="/script.js" defer></script>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true">
+<symbol id="ads" viewBox="0 0 24 24"><path d="M4 10v4a1.500 1.500 0 0 0 1.500 1.500H8l8 4.500V4L8 8.500H5.500A1.500 1.500 0 0 0 4 10zM8.500 16l1.500 4.500M19 9.500a3.500 3.500 0 0 1 0 5"/></symbol>
+<symbol id="privacy" viewBox="0 0 24 24"><path d="m12 3 7.500 2.700v6c0 4.300-3.200 7.600-7.500 9.300-4.300-1.700-7.500-5-7.500-9.300v-6zM9 12l2.200 2.200L15.300 10"/></symbol>
+<symbol id="annoyances" viewBox="0 0 24 24"><path d="M10 5.500 11.800 10l4.700 1.900-4.700 1.900L10 18.500l-1.800-4.700-4.700-1.900L8.200 10zM18 3.500v4M16 5.500h4M18.500 16.500v4M16.500 18.500h4"/></symbol>
+<symbol id="adult" viewBox="0 0 24 24"><path d="M3 3l18 18M10 5.700A9 9 0 0 1 12 5.500c5.500 0 9 6.500 9 6.500a16 16 0 0 1-2.600 3.300M6.500 7.300A15.500 15.500 0 0 0 3 12s3.500 6.500 9 6.500a8.800 8.800 0 0 0 4.200-1.100M9.900 10a3 3 0 0 0 4.200 4.200"/></symbol>
+</svg>
+
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+<a class="brand" href="/"><img src="/icon.svg" alt="" width="32" height="32">ZeroBlocker</a>
+<nav aria-label="Main">
+<a href="#blocks">Features</a>
+<a href="#private">Privacy</a>
+<a href="#install">Install</a>
+<a href="https://github.com/chandrakumarreddy/zeroblocker">GitHub</a>
+</nav>
+</header>
+
+<main id="main">
+<section class="hero">
+<div class="pitch">
+<h1>Safari without the ads, for free</h1>
+<p>ZeroBlocker blocks ads, trackers and annoyances on iPhone, iPad, Mac and Apple Vision Pro. Every feature is included, and the code is open.</p>
+<div class="actions">
+<a class="button" href="#install">Build it for your device</a>
+<a class="button quiet" href="https://github.com/chandrakumarreddy/zeroblocker">View the source</a>
+</div>
+<p class="note">Still in development. There is no ready-made download yet, so you build it with Xcode.</p>
+</div>
+
+<div class="demo" id="demo">
+<div class="window">
+<div class="bar"><i></i><i></i><i></i><span>gardennotes.example</span></div>
+<div class="page">
+<div class="ad wide" data-kind="ads"><b>MEGA SALE</b><span>Everything must go</span></div>
+<div class="columns">
+<article>
+<h2>Keeping basil alive indoors</h2>
+<svg class="plant" viewBox="0 0 320 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill="#cfe3ee" d="M0 0h320v150H0z"/><path fill="#fbe7b2" d="M214 0h70l-62 116h-96z"/><path fill="#a9795a" d="M0 116h320v34H0z"/><path fill="#8b6048" d="M0 116h320v6H0z"/><g fill="#3f8f4f"><path d="M160 84c-34 2-52-14-54-38 28-2 50 10 54 38z"/><path d="M160 84c34 2 52-14 54-38-28-2-50 10-54 38z"/><path fill="#57a862" d="M160 70c-22-12-28-34-16-56 20 12 28 32 16 56z"/><path fill="#2f7741" d="M160 70c20-10 30-28 24-50-20 6-30 26-24 50z"/></g><path fill="#d9704a" d="M128 80h64l-9 48h-46z"/><path fill="#b95636" d="M168 80h24l-9 48h-20z"/><path fill="#e88a62" d="M123 74h74v13h-74z"/></svg>
+<p>Give it a bright window and water from below. Pinch the tips every week and it will keep growing.</p>
+<p>Turn the pot now and then so that every side gets the light.</p>
+</article>
+<div class="ad tall" data-kind="ads"><b>WIN</b><span>Spin the wheel today</span></div>
+</div>
+<div class="cookie" data-kind="annoyances"><span>We value your cookies.</span><b>Accept all</b></div>
+</div>
+<div class="status"><span id="blocked" role="status">Blocked on this page: 5</span><span class="track" data-kind="privacy">2 trackers are watching</span></div>
+</div>
+
+<form class="phone" aria-label="Try the blocking switches">
+<strong>ZeroBlocker</strong>
+<label><svg class="orange"><use href="#ads"/></svg>Ads<input type="checkbox" role="switch" name="ads" data-items="2" checked></label>
+<label><svg class="red"><use href="#privacy"/></svg>Privacy<input type="checkbox" role="switch" name="privacy" data-items="2" checked></label>
+<label><svg class="yellow"><use href="#annoyances"/></svg>Annoyances<input type="checkbox" role="switch" name="annoyances" data-items="1" checked></label>
+<small>Try the switches. This is a drawing of the app with a made-up website.</small>
+</form>
+</div>
+</section>
+
+<section class="band" id="blocks">
+<h2>Choose what disappears</h2>
+<p class="lead">Four categories, each with its own switch and finer controls inside.</p>
+<div class="kinds">
+<article class="k-orange"><svg><use href="#ads"/></svg><h3>Ads</h3><p>Banners, video ads and pop-ups, with rules for YouTube and 20 regional lists.</p></article>
+<article class="k-red"><svg><use href="#privacy"/></svg><h3>Privacy</h3><p>Trackers, analytics, social widgets, cryptominers and trackers disguised as part of the site.</p></article>
+<article class="k-yellow"><svg><use href="#annoyances"/></svg><h3>Annoyances</h3><p>Cookie notices, overlays, app banners, chat bubbles, newsletter forms and notification requests.</p></article>
+<article class="k-purple"><svg><use href="#adult"/></svg><h3>Adult content</h3><p>A small list of adult websites. It covers only a few hundred, so don’t rely on it as a parental control.</p></article>
+</div>
+</section>
+
+<section class="band split">
+<div>
+<h2>See what was blocked, then decide</h2>
+<p class="lead">Open ZeroBlocker from Safari’s toolbar to see what it stopped on the page, grouped by category. The count is approximate and stays on your device.</p>
+<p>If a site needs its ads, or breaks without them, answer No and ZeroBlocker leaves it alone.</p>
+</div>
+<div class="popup" role="group" aria-label="Example of the Safari popup">
+<strong>ZeroBlocker</strong>
+<span class="dim">gardennotes.example</span>
+<b id="count" role="status">Blocked on this page: 5</b>
+<div class="list" id="list">
+<h3>Ads: 2</h3><p>banners.example<span>2</span></p>
+<h3>Privacy: 2</h3><p>analytics.example<span>1</span></p><p>pixel.example<span>1</span></p>
+<h3>Annoyances: 1</h3><p>consent.example<span>1</span></p>
+</div>
+<b>Block ads on gardennotes.example?</b>
+<div class="choice"><button type="button" data-block="yes" aria-pressed="true">Yes</button><button type="button" data-block="no" aria-pressed="false">No</button></div>
+</div>
+</section>
+
+<section class="band blue" id="private">
+<h2>We can’t see your browsing</h2>
+<p class="lead">There is no ZeroBlocker server, account or analytics. Filter lists come straight from their publishers. If iCloud sync is available in your build, settings go to your own private iCloud.</p>
+<ol class="flow">
+<li><h3>Lists come from their publishers</h3><p>Your device downloads them over HTTPS and checks for new versions after 24 hours. As with any download, a publisher can see your IP address.</p></li>
+<li><h3>Your device prepares the rules</h3><p>If a download fails, the last good copy stays in use.</p></li>
+<li><h3>Safari does the blocking</h3><p>Apple’s content blockers apply the rules without telling ZeroBlocker which pages you visit. A separate Safari extension handles the popup and page fixes on your device.</p></li>
+</ol>
+<a class="text" href="https://github.com/chandrakumarreddy/zeroblocker/blob/main/docs/PRIVACY.md">Read the privacy details</a>
+</section>
+
+<section class="band">
+<h2>More control when you want it</h2>
+<dl class="more">
+<div><dt>Fingerprinting protection</dt><dd>Adds light noise to the canvas and audio signals that sites use to recognise a device. It is on by default.</dd></div>
+<div><dt>Custom rules</dt><dd>Block an address, hide part of a page or block a site’s cookies.</dd></div>
+<div><dt>Advanced lists</dt><dd>Paste scriptlet rules written for uBlock Origin or AdGuard. They stay off until you say you trust them.</dd></div>
+<div><dt>Filter checks</dt><dd>Test the saved rules for problems. Each check says proved, violated or not proved, with an example.</dd></div>
+<div><dt>Accessibility</dt><dd>VoiceOver labels and layouts that adapt to large text.</dd></div>
+</dl>
+</section>
+
+<section class="band install" id="install">
+<div>
+<h2>Install ZeroBlocker</h2>
+<p class="lead">You need an Apple silicon Mac with Xcode. The Mac guide lists the other tools to set up first.</p>
+<ul class="devices">
+<li><a href="https://github.com/chandrakumarreddy/zeroblocker/blob/main/docs/INSTALL-macOS.md"><b>Mac</b><span>macOS 15 or later, Apple silicon</span></a></li>
+<li><a href="https://github.com/chandrakumarreddy/zeroblocker/blob/main/docs/INSTALL-iOS.md"><b>iPhone and iPad</b><span>iOS or iPadOS 17.4 or later</span></a></li>
+<li><a href="https://github.com/chandrakumarreddy/zeroblocker/blob/main/docs/INSTALL-visionOS.md"><b>Apple Vision Pro</b><span>visionOS 2 or later. It builds, but hasn’t been tested yet.</span></a></li>
+</ul>
+</div>
+<div class="terminal">
+<div><span>Build the Mac app</span><button type="button" id="copy">Copy</button></div>
+<pre tabindex="0"><code id="commands">git clone https://github.com/chandrakumarreddy/zeroblocker.git
+cd zeroblocker
+make bootstrap
+make mac
+open build/ZeroBlocker.app</code></pre>
+</div>
+</section>
+
+<section class="band questions">
+<h2>Questions</h2>
+<div>
+<details><summary>Is anything locked behind a payment?</summary><p>No. There are no subscriptions, purchases or ads. The code uses the MIT license.</p></details>
+<details><summary>Why isn’t it on the App Store?</summary><p>ZeroBlocker is still in development and is shared as source code. You build it yourself for now.</p></details>
+<details><summary>How long does it stay on my iPhone?</summary><p>A build signed with a free Apple ID runs for 7 days before you need to install it again. With a paid developer account it lasts up to a year.</p></details>
+<details><summary>What still needs testing?</summary><p>Blocking and the popup work in Safari in the iOS simulator. The scripts that fix pages have automated tests but haven’t been checked in Safari yet. iCloud sync and Mac app updates need a signed build and are also untested.</p></details>
+<details><summary>Who makes the filter lists?</summary><p>Independent projects such as EasyPrivacy, DuckDuckGo Tracker Radar and Disconnect. See <a href="https://github.com/chandrakumarreddy/zeroblocker/blob/main/docs/SOURCES.md">every source</a>.</p></details>
+</div>
+</section>
+</main>
+
+<footer>
+<a class="brand" href="/"><img src="/icon.svg" alt="" width="28" height="28">ZeroBlocker</a>
+<nav aria-label="Footer">
+<a href="https://github.com/chandrakumarreddy/zeroblocker">GitHub</a>
+<a href="https://github.com/chandrakumarreddy/zeroblocker/issues">Report a problem</a>
+<a href="https://github.com/chandrakumarreddy/zeroblocker/blob/main/docs/PRIVACY.md">Privacy</a>
+<a href="https://github.com/chandrakumarreddy/zeroblocker/blob/main/LICENSE">MIT license</a>
+</nav>
+<p>Safari, iPhone, iPad, Mac and Apple Vision Pro are trademarks of Apple Inc. ZeroBlocker is not affiliated with Apple.</p>
+</footer>
+</body>
+</html>
