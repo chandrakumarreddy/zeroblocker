@@ -103,7 +103,7 @@ final class AppModel {
         let languages = Set(Locale.preferredLanguages.compactMap {
             Locale(identifier: $0).language.languageCode?.identifier
         })
-        return Set(FilterSource.catalogue.filter { !languages.isDisjoint(with: $0.languages) }.compactMap(\.region))
+        return FilterSource.regions(languages: languages, country: Locale.current.region?.identifier)
     }
 
     func sources(for preferences: Preferences) -> [FilterSource] {

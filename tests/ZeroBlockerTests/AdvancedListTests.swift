@@ -126,6 +126,21 @@ final class AdvancedListTests: XCTestCase {
         XCTAssertEqual(try store.loadPreferences(), preferences)
     }
 
+    func testEverythingButAdultContentIsBlockedOnAFirstLaunch() {
+        let preferences = Preferences()
+        let expected = Set(Subcategory.allCases).subtracting([.adult])
+        XCTAssertEqual(preferences.activeSubcategories, expected)
+        XCTAssertTrue(preferences.blocksYouTubeAds)
+        XCTAssertTrue(preferences.blocksXAds)
+    }
+
+    func testRegionalListsFollowTheLanguagesAndCountryOfTheDevice() {
+        XCTAssertEqual(FilterSource.regions(languages: ["en"], country: "IN"), ["India and South Asia"])
+        XCTAssertEqual(FilterSource.regions(languages: ["en", "de"], country: "FR"), ["Germany", "France"])
+        XCTAssertEqual(FilterSource.regions(languages: ["en"], country: "US"), [])
+        XCTAssertEqual(FilterSource.regions(languages: ["ta"], country: nil), ["India and South Asia"])
+    }
+
     func testSettingsAreSavedWhenTheSharedFolderIsNotWritable() throws {
         let parent = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer {
