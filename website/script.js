@@ -25,13 +25,25 @@ for (const tab of tabs) {
 
 const videos = all("video");
 const motion = one("#motion");
+const sound = one("#sound");
+const hero = one(".hero video");
 const visible = new Set();
 let isMoving = !matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+function start(video) {
+  video.play().catch((error) => {
+    if (error.name !== "NotAllowedError" || video.muted) return;
+    video.muted = true;
+    drawMotion();
+  });
+}
+
 function drawMotion() {
-  motion.textContent = isMoving ? "Pause motion" : "Play motion";
+  motion.ariaLabel = isMoving ? "Pause motion" : "Play motion";
+  motion.classList.toggle("is-paused", !isMoving);
+  sound.textContent = hero.muted ? "Turn sound on" : "Turn sound off";
   for (const video of videos) {
-    if (isMoving && visible.has(video)) video.play().catch(() => {});
+    if (isMoving && visible.has(video)) start(video);
     else video.pause();
   }
 }
@@ -51,6 +63,13 @@ motion.addEventListener("click", () => {
   drawMotion();
 });
 
+sound.hidden = false;
+sound.addEventListener("click", () => {
+  hero.muted = !hero.muted;
+  if (!hero.muted) isMoving = true;
+  drawMotion();
+});
+
 function drawProgress() {
   const root = document.documentElement;
   const length = root.scrollHeight - innerHeight;
@@ -60,16 +79,3 @@ function drawProgress() {
 addEventListener("scroll", drawProgress, { passive: true });
 addEventListener("resize", drawProgress);
 drawProgress();
-
-const copy = one("#copy");
-
-copy.addEventListener("click", async () => {
-  try {
-    await navigator.clipboard.writeText(one("#commands").textContent);
-    copy.textContent = "Copied";
-  } catch {
-    getSelection().selectAllChildren(one("#commands"));
-    copy.textContent = "Selected";
-  }
-  setTimeout(() => { copy.textContent = "Copy"; }, 2000);
-});
