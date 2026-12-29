@@ -42,14 +42,10 @@ struct OnboardingView: View {
         }
         .padding(.vertical, 32)
         .padding(.horizontal)
-        .pageBackground()
     }
 
     @ViewBuilder private var welcome: some View {
-        Image(systemName: "shield.lefthalf.filled")
-            .font(.system(size: 96))
-            .foregroundStyle(.tint)
-            .accessibilityHidden(true)
+        Logo(size: 112)
         Text("ZeroBlocker").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
         Text("Block ads, trackers, and annoyances in Safari.")
             .font(.title3)
@@ -75,7 +71,7 @@ struct OnboardingView: View {
             .foregroundStyle(.secondary)
         OpenSafariSettingsButton()
         #if os(macOS)
-        Label("Find ZeroBlocker under the shield in the menu bar.", systemImage: "menubar.arrow.up.rectangle")
+        Label("Find ZeroBlocker under its shield in the menu bar.", systemImage: "menubar.arrow.up.rectangle")
             .foregroundStyle(.secondary)
         #endif
     }

@@ -41,7 +41,7 @@ final class AppModel {
     private(set) var blockerCounts: [ContentBlocker: Int] = [:]
     private(set) var omitted: [ContentBlocker: Int] = [:]
     var message: String?
-    var panel = Panel.category(.ads)
+    var panel = Panel.home
 
     let builder: RuleBuilder
     let sync = CloudSync()

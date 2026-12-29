@@ -37,33 +37,33 @@ struct CategoryView: View {
                 .disabled(!model.preferences.categories.contains(.ads))
             }
             if category.subcategories.count > 1 {
-                Section("Subcategories") {
+                Section("Included") {
                     ForEach(category.subcategories.filter { $0 != .regionalAds }) { subcategory in
                         Toggle(isOn: $model.preferences.subcategories.contains(subcategory)) {
                             Text(subcategory.name)
-                            Text(detail(for: subcategory))
                         }
                     }
                 }
                 .disabled(!model.preferences.categories.contains(category))
             }
-            Section {
-                Button("Verify filters") {
-                    Task { await verify() }
-                }
-                .disabled(isVerifying || model.activity != nil)
-                if let report {
+            if isVerifying {
+                Section { Text("Checking the saved rules") }
+            } else if let report {
+                Section {
                     ForEach(report.checks) { RuleCheckRow(check: $0) }
-                }
-            } footer: {
-                if isVerifying {
-                    Text("Checking the saved rules")
-                } else if let report {
+                } footer: {
                     Text(summary(of: report))
                 }
             }
         }
         .navigationTitle(category.name)
+        .toolbar {
+            Button("Verify Filters", systemImage: "checkmark.shield") {
+                Task { await verify() }
+            }
+            .help("Verify filters")
+            .disabled(isVerifying || model.activity != nil)
+        }
         .onChange(of: model.preferences) { report = nil }
         .onChange(of: model.lastUpdate) { report = nil }
     }
@@ -72,13 +72,6 @@ struct CategoryView: View {
         guard model.preferences.subcategories.contains(.regionalAds) else { return "Off" }
         let count = model.sources(for: model.preferences).count { $0.subcategory == .regionalAds }
         return "\(count) on"
-    }
-
-    private func detail(for subcategory: Subcategory) -> String {
-        guard model.preferences.subcategories.contains(subcategory) else { return "Off" }
-        guard model.hasCounts else { return "Loading rules" }
-        let count = model.count(subcategory)
-        return count == 0 ? "No rules yet" : "\(count.formatted()) rules"
     }
 
     private func summary(of report: RuleReport) -> String {

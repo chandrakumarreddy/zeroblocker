@@ -22,9 +22,9 @@ struct ZeroBlockerApp: App {
         Window("ZeroBlocker", id: AppDelegate.windowID) {
             RootView()
                 .environment(model)
-                .preferredColorScheme(.dark)
+                .tint(.brand)
         }
-        .defaultSize(width: 900, height: 680)
+        .defaultSize(width: 820, height: 620)
         .defaultLaunchBehavior(.suppressed)
         .restorationBehavior(.disabled)
         MenuBarExtra {
@@ -36,7 +36,7 @@ struct ZeroBlockerApp: App {
         WindowGroup {
             RootView()
                 .environment(model)
-                .preferredColorScheme(.dark)
+                .tint(.brand)
         }
         #endif
     }
