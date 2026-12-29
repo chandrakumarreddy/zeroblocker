@@ -186,6 +186,7 @@ final class AppModel {
             summary = await library.summary()
             statuses = await library.statuses()
             await load()
+            malloc_zone_pressure_relief(nil, 0)
         }
     }
 

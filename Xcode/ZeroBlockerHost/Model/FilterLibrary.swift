@@ -21,6 +21,10 @@ actor FilterLibrary {
         var compilation: FilterCompilation
     }
 
+    private struct SavedSummary: Decodable {
+        var summary: FilterSummary
+    }
+
     private static let version = 1
     private static let maximumRules = 50_000
 
@@ -28,8 +32,8 @@ actor FilterLibrary {
     private let builder: RuleBuilder
     private let cacheURL: URL
     private let supportsFrameURL: Bool
-    private var cache: Cache?
-    private var isLoaded = false
+    private var unsaved: FilterCompilation?
+    private var loadedSummary: FilterSummary?
 
     init(directory: URL, builder: RuleBuilder, supportsFrameURL: Bool, session: URLSession) {
         updater = FilterUpdater(directory: directory.appendingPathComponent("Lists"), session: session)
@@ -39,8 +43,10 @@ actor FilterLibrary {
     }
 
     func summary() -> FilterSummary {
-        load()
-        return cache?.summary ?? FilterSummary()
+        if let loadedSummary { return loadedSummary }
+        let summary = saved(SavedSummary.self)?.summary ?? FilterSummary()
+        loadedSummary = summary
+        return summary
     }
 
     func statuses() async -> [String: SourceStatus] {
@@ -64,10 +70,9 @@ actor FilterLibrary {
     }
 
     func compile(_ sources: [FilterSource]) async throws {
-        load()
         let statuses = await updater.statuses()
         let signature = signature(of: sources, statuses: statuses)
-        guard cache?.summary.signature != signature else { return }
+        guard summary().signature != signature else { return }
         let inputs = await updater.inputs(for: sources)
         let compilation = FilterCompiler(options: FilterOptions(supportsFrameURL: supportsFrameURL)).compile(inputs)
         let summary = FilterSummary(
@@ -77,17 +82,19 @@ actor FilterLibrary {
             droppedCounts: compilation.droppedCounts,
             compiled: .now
         )
-        cache = Cache(summary: summary, compilation: compilation)
+        loadedSummary = summary
+        unsaved = compilation
         let encoder = PropertyListEncoder()
         encoder.outputFormat = .binary
-        try encoder.encode(cache).write(to: cacheURL, options: .atomic)
+        try encoder.encode(Cache(summary: summary, compilation: compilation)).write(to: cacheURL, options: .atomic)
+        unsaved = nil
     }
 
     func files(for preferences: Preferences) throws -> RuleFiles {
-        load()
+        let compilation = try self.compilation()
         let included = preferences.activeSubcategories
         let split = FilterCompiler.split(
-            cache?.compilation ?? FilterCompilation(),
+            compilation,
             subcategories: included,
             maximumRules: Self.maximumRules - RuleBuilder.reservedRules
         )
@@ -98,15 +105,23 @@ actor FilterLibrary {
             result.counts[blocker] = rules.count
         }
         let sources = Set(FilterSource.catalogue.filter { included.contains($0.subcategory) }.map(\.id))
-        let scriptlets = (cache?.compilation.scriptlets ?? []).filter { sources.contains($0.sourceID) }
+        let scriptlets = compilation.scriptlets.filter { sources.contains($0.sourceID) }
         result.scriptlets = try JSONEncoder().encode(scriptlets)
         return result
     }
 
-    private func load() {
-        guard !isLoaded else { return }
-        isLoaded = true
-        cache = (try? Data(contentsOf: cacheURL)).flatMap { try? PropertyListDecoder().decode(Cache.self, from: $0) }
+    private func compilation() throws -> FilterCompilation {
+        if let unsaved { return unsaved }
+        guard summary().compiled != nil else { return FilterCompilation() }
+        guard let cache = saved(Cache.self) else {
+            loadedSummary = nil
+            throw CocoaError(.fileReadCorruptFile)
+        }
+        return cache.compilation
+    }
+
+    private func saved<Value: Decodable>(_ type: Value.Type) -> Value? {
+        (try? Data(contentsOf: cacheURL)).flatMap { try? PropertyListDecoder().decode(type, from: $0) }
     }
 
     private func signature(of sources: [FilterSource], statuses: [String: SourceStatus]) -> String {
