@@ -14,7 +14,15 @@ account.
 | D | TestFlight | Someone with a paid account to run it | 90 days per build |
 
 After installing, open Settings > Apps > Safari > Extensions and turn on
-ZeroBlocker, Ads, Privacy A, Privacy B, Privacy C, Annoyances and Adult Content. Before iOS 18, Safari is directly under Settings.
+all seven entries that start with "ZeroBlocker". Before iOS 18, Safari is directly under Settings.
+
+- ZeroBlocker (web extension)
+- ZeroBlocker Ads
+- ZeroBlocker Trackers
+- ZeroBlocker Analytics and Social
+- ZeroBlocker Extra Trackers
+- ZeroBlocker Cookie Notices and Annoyances
+- ZeroBlocker Adult Sites
 
 ## A. Build with a free Apple ID
 

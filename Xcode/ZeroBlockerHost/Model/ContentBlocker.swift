@@ -14,11 +14,11 @@ enum ContentBlocker: String, CaseIterable, Identifiable, Sendable {
     var name: String {
         switch self {
         case .ads: "Ads"
-        case .privacyA: "Privacy A"
-        case .privacyB: "Privacy B"
-        case .privacyC: "Privacy C"
-        case .annoyances: "Annoyances"
-        case .adult: "Adult Content"
+        case .privacyA: "Trackers"
+        case .privacyB: "Analytics and Social"
+        case .privacyC: "Extra Trackers"
+        case .annoyances: "Cookie Notices and Annoyances"
+        case .adult: "Adult Sites"
         }
     }
 

@@ -112,32 +112,32 @@ targets:
     templates: [ContentBlocker]
     templateAttributes:
       rules: ads
-      label: Ads
+      label: ZeroBlocker Ads
   ContentBlockerPrivacyA:
     templates: [ContentBlocker]
     templateAttributes:
       rules: privacy-a
-      label: Privacy A
+      label: ZeroBlocker Trackers
   ContentBlockerPrivacyB:
     templates: [ContentBlocker]
     templateAttributes:
       rules: privacy-b
-      label: Privacy B
+      label: ZeroBlocker Analytics and Social
   ContentBlockerPrivacyC:
     templates: [ContentBlocker]
     templateAttributes:
       rules: privacy-c
-      label: Privacy C
+      label: ZeroBlocker Extra Trackers
   ContentBlockerAnnoyances:
     templates: [ContentBlocker]
     templateAttributes:
       rules: annoyances
-      label: Annoyances
+      label: ZeroBlocker Cookie Notices and Annoyances
   ContentBlockerAdult:
     templates: [ContentBlocker]
     templateAttributes:
       rules: adult
-      label: Adult Content
+      label: ZeroBlocker Adult Sites
   WebExtension:
     templates: [Extension]
     sources:
