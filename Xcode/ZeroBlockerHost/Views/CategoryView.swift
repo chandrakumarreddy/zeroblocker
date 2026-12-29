@@ -1,8 +1,9 @@
+import Accessibility
 import SwiftUI
 
 struct CategoryView: View {
     @Environment(AppModel.self) private var model
-    @State private var result: String?
+    @State private var report: RuleReport?
     @State private var isVerifying = false
     let category: Category
 
@@ -29,14 +30,22 @@ struct CategoryView: View {
                 Button("Verify filters") {
                     Task { await verify() }
                 }
-                .disabled(isVerifying)
+                .disabled(isVerifying || model.activity != nil)
+                if let report {
+                    ForEach(report.checks) { RuleCheckRow(check: $0) }
+                }
             } footer: {
-                if let result { Text(result) }
+                if isVerifying {
+                    Text("Checking the saved rules")
+                } else if let report {
+                    Text(summary(of: report))
+                }
             }
         }
         .formStyle(.grouped)
         .navigationTitle(category.name)
-        .onChange(of: model.preferences) { result = nil }
+        .onChange(of: model.preferences) { report = nil }
+        .onChange(of: model.lastUpdate) { report = nil }
     }
 
     private func detail(for subcategory: Subcategory) -> String {
@@ -46,18 +55,62 @@ struct CategoryView: View {
         return count == 0 ? "No rules yet" : "\(count.formatted()) rules"
     }
 
+    private func summary(of report: RuleReport) -> String {
+        "\(report.verdict.rawValue). Rules checked: \(report.ruleCount.formatted())."
+    }
+
     private func verify() async {
         isVerifying = true
         defer { isVerifying = false }
-        do {
-            let files = try await model.files(for: model.preferences).files
-            for blocker in category.blockers {
-                guard let data = files[blocker] else { continue }
-                try await RuleVerifier.verify(data)
+        report = nil
+        let preferences = model.preferences
+        let lastUpdate = model.lastUpdate
+        let result = await RuleChecker.check(category, in: SharedStore(), whitelist: preferences.whitelist)
+        guard preferences == model.preferences, lastUpdate == model.lastUpdate else { return }
+        report = result
+        AccessibilityNotification.Announcement(summary(of: result)).post()
+    }
+}
+
+private struct RuleCheckRow: View {
+    let check: RuleCheck
+
+    var body: some View {
+        Label {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(check.kind.title)
+                Text("\(status). \(check.detail)")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .textSelection(.enabled)
             }
-            result = "Safari's rule compiler accepts these filters."
-        } catch {
-            result = "These filters have a problem. \(error.localizedDescription)"
+        } icon: {
+            Image(systemName: symbol).foregroundStyle(color)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var status: String {
+        switch check.outcome {
+        case .proved: "Proved"
+        case .violated: "Violated"
+        case .unproved: "Not proved"
+        }
+    }
+
+    private var symbol: String {
+        switch check.outcome {
+        case .proved: "checkmark.circle"
+        case .violated: "xmark.octagon"
+        case .unproved: "questionmark.circle"
+        }
+    }
+
+    private var color: Color {
+        switch check.outcome {
+        case .proved: .green
+        case .violated: .red
+        case .unproved: .orange
         }
     }
 }

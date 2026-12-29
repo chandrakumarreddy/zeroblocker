@@ -69,8 +69,7 @@ h2 {
 }
 
 h3,
-.note,
-summary {
+.note {
   font-size: 0.85em;
   color: var(--secondary);
 }
@@ -112,7 +111,22 @@ ul {
   list-style: none;
 }
 
+.number {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 li {
+  position: relative;
   display: flex;
   justify-content: space-between;
   gap: 0.75rem;

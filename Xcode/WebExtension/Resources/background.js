@@ -1,4 +1,5 @@
 const cache = new Map();
+const visits = new Map();
 let logEntries = [];
 let logTimer = null;
 let queue = Promise.resolve();
@@ -22,6 +23,11 @@ function updateTab(tabId, change) {
   });
   queue = result.catch(() => {});
   return result;
+}
+
+function resetTab(tabId, change = emptyTabState) {
+  visits.set(tabId, (visits.get(tabId) ?? 0) + 1);
+  return updateTab(tabId, change).catch(() => {});
 }
 
 function syncBuiltInScripts(revision) {
@@ -69,7 +75,7 @@ async function pageSettings(host, topHost, isPrivate) {
     return reply;
   });
   const cached = cache.get(key);
-  if (!cached) return request;
+  if (!cached || cached.scriptlets.some(({ sourceID }) => sourceID.startsWith("advanced-"))) return request;
   request.catch(() => cache.delete(key));
   return cached;
 }
@@ -119,8 +125,9 @@ async function runPage({ tab, frameId, url }) {
 async function countFailed({ tab, frameId, url }, urls) {
   const topHost = pageHost(frameId === 0 ? url : tab.url);
   if (!topHost || !Array.isArray(urls)) return;
+  const visit = visits.get(tab.id);
   const { matches } = await native({ name: "match", topHost, urls });
-  if (matches.length > 0) await updateTab(tab.id, (state) => addMatches(state, matches));
+  if (matches.length > 0 && visits.get(tab.id) === visit) await updateTab(tab.id, (state) => addMatches(state, matches));
 }
 
 async function activeTab() {
@@ -188,10 +195,10 @@ browser.runtime.onMessage.addListener((message, sender) => {
   const source = { tab: sender.tab, frameId: sender.frameId ?? 0, url: sender.url };
   switch (message?.name) {
     case "page":
-      if (source.frameId === 0) updateTab(source.tab.id, emptyTabState).catch(() => {});
+      if (source.frameId === 0) resetTab(source.tab.id);
       return runPage(source).catch(() => {});
     case "restored":
-      return source.frameId === 0 ? updateTab(source.tab.id, emptyTabState).catch(() => {}) : undefined;
+      return source.frameId === 0 ? resetTab(source.tab.id) : undefined;
     case "failed":
       return countFailed(source, message.urls).catch(() => {});
     default:
@@ -199,6 +206,9 @@ browser.runtime.onMessage.addListener((message, sender) => {
   }
 });
 
-browser.tabs.onRemoved.addListener((tabId) => updateTab(tabId, () => null).catch(() => {}));
+browser.tabs.onUpdated.addListener((tabId, { status }, tab) => {
+  if (status === "loading" && !pageHost(tab.url)) resetTab(tabId, () => null);
+});
+browser.tabs.onRemoved.addListener((tabId) => resetTab(tabId, () => null));
 browser.runtime.onInstalled.addListener(() => syncBuiltInScripts().catch(() => {}));
 browser.runtime.onStartup.addListener(() => syncBuiltInScripts().catch(() => {}));

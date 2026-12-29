@@ -84,6 +84,7 @@ private struct PageScriptsView: View {
                     } label: {
                         Text(entry.host)
                         Text(entry.name)
+                        Text(model.preferences.sourceName(entry.sourceID) ?? "Removed list")
                     }
                 }
             } footer: {

@@ -36,6 +36,7 @@ struct SourceRow: View {
                 Text(problem).font(.subheadline).foregroundStyle(.red)
             }
         }
+        .accessibilityElement(children: .combine)
     }
 
     private var detail: String {

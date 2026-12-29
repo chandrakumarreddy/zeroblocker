@@ -178,6 +178,8 @@ private struct PauseForAppView: View {
             Section {
                 ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
                     Label(step, systemImage: "\(index + 1).circle")
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("Step \(index + 1). \(step)")
                 }
                 Link("Open Shortcuts", destination: URL(string: "shortcuts://")!)
             } footer: {

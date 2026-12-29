@@ -7,6 +7,7 @@ struct Preferences: Codable, Equatable, Sendable {
     var customRules: [CustomRule] = []
     var whitelist: [String] = []
     var regions: Set<String>?
+    var advancedLists: [AdvancedList]?
 
     var activeSubcategories: Set<Subcategory> {
         guard isProtectionOn else { return [] }

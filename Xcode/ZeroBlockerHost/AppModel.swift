@@ -1,6 +1,6 @@
 import CryptoKit
 import Observation
-import SafariServices
+@preconcurrency import SafariServices
 
 @MainActor
 @Observable
