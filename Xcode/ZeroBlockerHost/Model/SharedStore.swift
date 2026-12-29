@@ -1,10 +1,12 @@
 import Foundation
 
 struct SharedStore: Sendable {
-    private static let scriptletsName = "scriptlets.json"
+    private static let scriptletsName = "scriptlets.txt"
 
     let directory: URL
     let isShared: Bool
+
+    var scriptletsURL: URL { directory.appendingPathComponent(Self.scriptletsName) }
 
     private var preferencesURL: URL { directory.appendingPathComponent("preferences.json") }
 
@@ -49,11 +51,7 @@ struct SharedStore: Sendable {
     }
 
     func save(_ rules: Data, for blocker: ContentBlocker) throws {
-        try write(rules, to: directory.appendingPathComponent(blocker.fileName))
-    }
-
-    func save(scriptlets: Data) throws {
-        try write(scriptlets, to: directory.appendingPathComponent(Self.scriptletsName))
+        try write(rules, to: url(for: blocker))
     }
 
     func adopt(_ blocker: ContentBlocker, from other: SharedStore) throws {
@@ -62,10 +60,15 @@ struct SharedStore: Sendable {
 
     func adoptScriptlets(from other: SharedStore) throws {
         try adopt(Self.scriptletsName, from: other)
+        try? FileManager.default.removeItem(at: directory.appendingPathComponent("scriptlets.json"))
+    }
+
+    func url(for blocker: ContentBlocker) -> URL {
+        directory.appendingPathComponent(blocker.fileName)
     }
 
     func rules(for blocker: ContentBlocker) -> Data? {
-        try? Data(contentsOf: directory.appendingPathComponent(blocker.fileName), options: .mappedIfSafe)
+        try? Data(contentsOf: url(for: blocker), options: .mappedIfSafe)
     }
 
     private func adopt(_ fileName: String, from other: SharedStore) throws {

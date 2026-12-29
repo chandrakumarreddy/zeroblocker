@@ -26,11 +26,3 @@ struct Scriptlet: Codable, Hashable, Sendable {
     var excludedDomains: [String]
     var sourceID: String
 }
-
-struct FilterCompilation: Codable, Sendable {
-    var rules: [Subcategory: [SafariRule]] = [:]
-    var exceptions: [Subcategory: [SafariRule]] = [:]
-    var scriptlets: [Scriptlet] = []
-    var ruleCounts: [String: Int] = [:]
-    var droppedCounts: [String: Int] = [:]
-}

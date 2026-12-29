@@ -78,11 +78,11 @@ enum HostSyntax {
         domain == parent || (domain.utf8.count > parent.utf8.count && domain.hasSuffix(".\(parent)"))
     }
 
-    static func hasListedParent(_ host: String, in hosts: Set<String>) -> Bool {
+    static func hasListedParent(_ host: String, where isListed: (String) -> Bool) -> Bool {
         var rest = host[...]
         while let dot = rest.firstIndex(of: ".") {
             rest = rest[rest.index(after: dot)...]
-            if hosts.contains(String(rest)) { return true }
+            if isListed(String(rest)) { return true }
         }
         return false
     }

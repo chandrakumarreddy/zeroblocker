@@ -169,7 +169,7 @@ final class FilterUpdaterTests: XCTestCase {
         _ = await library.update([source], force: true)
         try await library.compile([source])
         let first = try await library.files(for: Preferences())
-        try FileManager.default.removeItem(at: directory.appendingPathComponent("compiled.plist"))
+        try FileManager.default.removeItem(at: directory.appendingPathComponent("compiled.rules"))
         do {
             _ = try await library.files(for: Preferences())
             XCTFail("Lost rules were not reported")
