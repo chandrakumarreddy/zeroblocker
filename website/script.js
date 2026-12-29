@@ -1,6 +1,47 @@
 const all = (selector) => [...document.querySelectorAll(selector)];
 const one = (selector) => document.querySelector(selector);
 
+const agent = navigator.userAgent;
+const isAndroid = /Android/.test(agent);
+const isApple = /iPhone|iPad|iPod/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1);
+const device = isAndroid ? ["phone", "android"] : isApple ? ["phone", "apple"] : ["mac"];
+
+for (const part of all("[data-on]")) {
+  part.hidden = !part.dataset.on.split(" ").some((name) => device.includes(name));
+}
+
+const told = one("#told");
+let toldTimer;
+
+function tell(message, delay) {
+  told.textContent = message;
+  clearTimeout(toldTimer);
+  toldTimer = setTimeout(() => { told.textContent = ""; }, delay);
+}
+
+async function copyLink(url) {
+  try {
+    await navigator.clipboard.writeText(url);
+    tell("Link copied. Open it on your Mac.", 4000);
+  } catch {
+    tell(url, 20000);
+  }
+}
+
+async function sendLink(url) {
+  if (!navigator.share) return copyLink(url);
+  try {
+    await navigator.share({ title: "ZeroBlocker for Mac", url });
+  } catch (error) {
+    if (error.name !== "AbortError") await copyLink(url);
+  }
+}
+
+for (const button of all("[data-link]")) {
+  const act = button.dataset.link === "copy" ? copyLink : sendLink;
+  button.addEventListener("click", () => act(new URL("/#install", location.href).href));
+}
+
 const switches = all(".controls input");
 const junk = all(".junk");
 
