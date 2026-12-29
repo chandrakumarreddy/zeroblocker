@@ -3,7 +3,7 @@
 build/
 swift/
 target/
-app/*.xcodeproj/
+Xcode/*.xcodeproj/
 *.zip
 .DS_Store
-app/Config/Local.xcconfig
+Xcode/Config/Local.xcconfig

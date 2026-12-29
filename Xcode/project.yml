@@ -1,0 +1,95 @@
+name: ZeroBlocker
+options:
+  deploymentTarget:
+    iOS: "17.4"
+    macOS: "15.0"
+    visionOS: "2.0"
+configFiles:
+  Debug: Config/App.xcconfig
+  Release: Config/App.xcconfig
+packages:
+  SafariCore:
+    path: ../swift/SafariCore
+targetTemplates:
+  Extension:
+    type: app-extension
+    platform: [iOS, macOS, visionOS]
+    settings:
+      base:
+        PRODUCT_NAME: ${target_name}
+        CODE_SIGN_ENTITLEMENTS: ${target_name}/iOS.entitlements
+        "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": ${target_name}/macOS.entitlements
+        ENABLE_HARDENED_RUNTIME: YES
+    dependencies:
+      - sdk: SafariServices.framework
+  ContentBlocker:
+    templates: [Extension]
+    sources:
+      - path: Shared/ContentBlockerRequestHandler.swift
+      - path: ${target_name}
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).${rules}
+        EXTENSION_DISPLAY_NAME: ZeroBlocker ${label}
+        RULES_FILE_NAME: ${rules}.json
+        INFOPLIST_FILE: Shared/ContentBlocker-Info.plist
+targets:
+  ZeroBlockerHost:
+    type: application
+    platform: [iOS, macOS, visionOS]
+    sources: [ZeroBlockerHost]
+    settings:
+      base:
+        PRODUCT_NAME: ZeroBlocker
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)
+        CODE_SIGN_ENTITLEMENTS: ZeroBlockerHost/iOS.entitlements
+        "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": ZeroBlockerHost/macOS.entitlements
+        ENABLE_HARDENED_RUNTIME: YES
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: ZeroBlocker
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+    dependencies:
+      - package: SafariCore
+      - sdk: SafariServices.framework
+      - target: ContentBlockerAds_${platform}
+      - target: ContentBlockerPrivacyA_${platform}
+      - target: ContentBlockerPrivacyB_${platform}
+      - target: ContentBlockerAnnoyances_${platform}
+      - target: ContentBlockerAdult_${platform}
+      - target: WebExtension_${platform}
+    scheme: {}
+  ContentBlockerAds:
+    templates: [ContentBlocker]
+    templateAttributes:
+      rules: ads
+      label: Ads
+  ContentBlockerPrivacyA:
+    templates: [ContentBlocker]
+    templateAttributes:
+      rules: privacy-a
+      label: Privacy A
+  ContentBlockerPrivacyB:
+    templates: [ContentBlocker]
+    templateAttributes:
+      rules: privacy-b
+      label: Privacy B
+  ContentBlockerAnnoyances:
+    templates: [ContentBlocker]
+    templateAttributes:
+      rules: annoyances
+      label: Annoyances
+  ContentBlockerAdult:
+    templates: [ContentBlocker]
+    templateAttributes:
+      rules: adult
+      label: Adult Content
+  WebExtension:
+    templates: [Extension]
+    sources: [WebExtension]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).web-extension
+        INFOPLIST_FILE: WebExtension/Info.plist
+    dependencies:
+      - package: SafariCore

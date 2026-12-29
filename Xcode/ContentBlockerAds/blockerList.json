@@ -1,0 +1,6 @@
+[
+  {
+    "trigger": { "url-filter": "/zeroblocker-test/ads\\.js" },
+    "action": { "type": "block" }
+  }
+]
