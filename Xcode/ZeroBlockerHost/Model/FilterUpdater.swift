@@ -39,7 +39,7 @@ struct SourceStatus: Codable, Equatable, Sendable {
 actor FilterUpdater {
     private static let maximumDownloads = 4
     private static let minimumBytes = 128
-    private static let checkInterval: TimeInterval = 24 * 60 * 60
+    static let checkInterval: TimeInterval = 24 * 60 * 60
 
     private let directory: URL
     private let session: URLSession

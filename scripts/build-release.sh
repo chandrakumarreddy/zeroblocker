@@ -118,8 +118,8 @@ build_macos() {
     plutil -insert teamID -string "$DEVELOPMENT_TEAM" "$WORK/ExportOptions.plist"
     xcodebuild -quiet -exportArchive -archivePath "$WORK/app.xcarchive" \
       -exportOptionsPlist "$WORK/ExportOptions.plist" -exportPath "$WORK/export"
-    if ! plutil -extract SUPublicEDKey raw -o /dev/null "$app/Contents/Info.plist"; then
-      echo "the app has no SUPublicEDKey, so it could never install an update" >&2
+    if [ -z "$(plutil -extract SUPublicEDKey raw -o - "$app/Contents/Info.plist")" ]; then
+      echo "SPARKLE_PUBLIC_KEY is not set, so the app could never install an update" >&2
       return 1
     fi
   else

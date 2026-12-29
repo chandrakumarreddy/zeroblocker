@@ -41,6 +41,7 @@ struct CategoryView: View {
 
     private func detail(for subcategory: Subcategory) -> String {
         guard model.preferences.subcategories.contains(subcategory) else { return "Off" }
+        guard model.hasCounts else { return "Loading rules" }
         let count = model.count(subcategory)
         return count == 0 ? "No rules yet" : "\(count.formatted()) rules"
     }

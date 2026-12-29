@@ -50,6 +50,7 @@ final class AppModel {
     @ObservationIgnored private let store = SharedStore()
     @ObservationIgnored private let library: FilterLibrary
     @ObservationIgnored private var applying: Task<Void, Never>?
+    @ObservationIgnored private var lastCheck = Date.now
 
     init() {
         guard let url = Bundle.main.url(forResource: "starter", withExtension: "json"),
@@ -129,6 +130,7 @@ final class AppModel {
         for blocker in ContentBlocker.allCases {
             enabled[blocker] = await isEnabled(blocker)
         }
+        if Date.now.timeIntervalSince(lastCheck) >= FilterUpdater.checkInterval { apply(downloads: true) }
         await sync.sync()
     }
 
@@ -162,6 +164,7 @@ final class AppModel {
             if downloads {
                 activity = .downloading
                 failures = await library.update(sources, force: force)
+                lastCheck = .now
             }
             activity = .preparing
             do {

@@ -40,8 +40,8 @@ Xcode has fetched the Sparkle package, find its tools in
     ./generate_keys -x sparkle-private-key
 
 The first command saves the private key in your login keychain and prints the public
-key. Put the public key in the macOS app's `Info.plist` as `SUPublicEDKey`. The second
-exports the private key for the repository secret.
+key. Set it as `SPARKLE_PUBLIC_KEY` in `Xcode/Config/App.xcconfig` and commit it. The
+second exports the private key for the repository secret.
 
 Keep an offline backup of the private key. If you lose it, plan the replacement with
 [Sparkle's key rotation steps](https://sparkle-project.org/documentation/) before you
