@@ -13,7 +13,7 @@ env:
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: xcode-27
     steps:
       - uses: actions/checkout@v4
       - name: Install tools
@@ -30,6 +30,8 @@ jobs:
         run: ./scripts/build-core.sh
       - name: Swift tests
         run: swift test --package-path swift/SafariCore
+      - name: App tests
+        run: make test
       - name: Build apps
         working-directory: Xcode
         run: |

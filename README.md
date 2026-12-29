@@ -6,12 +6,18 @@ subscriptions, accounts, or ads. Built on
 
 ## Status
 
-Early scaffold. The app, five content blockers, and web extension build, and the
-content blockers load in Safari on iOS. Each content blocker has only a test rule,
-so **ZeroBlocker does not block real ads or trackers yet**. The rule compiler and
-filter list downloads come next.
+In development, with no prebuilt downloads yet. Build from source.
 
-There are no prebuilt downloads yet. Build from source.
+- The app downloads filter lists from their publishers, compiles them into Safari
+  rules on your device, and loads them into six content blockers.
+- The rule compiler is written in Swift. The compiler in the Blood package is still a
+  stub, so Blood supplies only the engine version for now.
+- The content blockers and the web extension's popup work in Safari in the iOS 18.5
+  simulator. Page scripts have automated tests but have not been checked in Safari yet.
+- iCloud sync, macOS updates, and the iOS in-app filter need a signed build and have
+  not been tested in one.
+
+[Filter sources](docs/SOURCES.md) explains which lists are used and what they miss.
 
 ## Build
 
@@ -32,15 +38,18 @@ Run it again after changing the Blood dependency. `make wasm` builds
 - [Install on iOS](docs/INSTALL-iOS.md)
 - [Install on visionOS](docs/INSTALL-visionOS.md)
 - [Signing](docs/SIGNING.md)
+- [Releasing](docs/RELEASING.md)
+- [In-app filter](docs/IN-APP-FILTER.md)
 - [Privacy](docs/PRIVACY.md)
 
 ## Check that blocking works
 
     python3 -m http.server 8765 --bind 127.0.0.1 --directory tests/fixtures
 
-Open `http://localhost:8765/` in Safari with all five content blockers on. Every
+Open `http://localhost:8765/` in Safari with all six content blockers on. Every
 script except `control` should show as blocked.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE). Filter lists are not included in this repository and keep
+their own licenses, which [NOTICE](NOTICE) lists.

@@ -1,0 +1,165 @@
+import WebKit
+import XCTest
+
+@MainActor
+final class RuleBuilderTests: XCTestCase {
+    func testBlockingAWebsiteAgainAlsoRemovesItsParentDomain() {
+        var preferences = Preferences(whitelist: ["example.com", "other.example"])
+        XCTAssertTrue(preferences.isWhitelisted("m.example.com"))
+        XCTAssertFalse(preferences.isWhitelisted("notexample.com"))
+        preferences.setWhitelisted(true, host: "m.example.com")
+        XCTAssertEqual(preferences.whitelist, ["example.com", "other.example"])
+        preferences.setWhitelisted(false, host: "m.example.com")
+        XCTAssertEqual(preferences.whitelist, ["other.example"])
+    }
+
+    private var builder: RuleBuilder!
+    private var everything = Preferences()
+
+    override func setUp() async throws {
+        let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "starter", withExtension: "json"))
+        builder = try RuleBuilder(starter: Data(contentsOf: url))
+        everything.categories = Set(Category.allCases)
+        everything.subcategories = Set(Subcategory.allCases)
+    }
+
+    func testWebKitCompilesEveryBlocker() async throws {
+        everything.customRules = [
+            CustomRule(value: "example\\.com/ads", parameter: "id", resourceTypes: [.script, .popup]),
+            CustomRule(kind: .hideElement, value: ".newsletter"),
+            CustomRule(kind: .blockCookies, value: "example.com"),
+        ]
+        everything.whitelist = ["example.org"]
+        for preferences in [everything, Preferences(isProtectionOn: false), Preferences(categories: [])] {
+            for blocker in ContentBlocker.allCases {
+                try await RuleVerifier.verify(builder.rules(for: blocker, in: preferences))
+            }
+        }
+    }
+
+    func testQuickWhitelistChangeMatchesAFullRebuild() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = SharedStore(directory: directory, isShared: true)
+        let writer = WhitelistWriter(directory: directory)
+        for blocker in ContentBlocker.allCases {
+            everything.whitelist = []
+            try store.save(RuleBuilder.encoded(builder.rules(for: blocker, in: everything)), for: blocker)
+            for whitelist in [["example.com"], ["example.com", "other.example"], ["other.example"], []] {
+                XCTAssertEqual(writer.update(blocker, from: everything.whitelist, to: whitelist), .changed)
+                everything.whitelist = whitelist
+                XCTAssertEqual(
+                    store.rules(for: blocker),
+                    try RuleBuilder.encoded(builder.rules(for: blocker, in: everything))
+                )
+            }
+        }
+    }
+
+    func testBlockingAWebsiteAgainRemovesRepeatedWhitelistRules() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = SharedStore(directory: directory, isShared: true)
+        let writer = WhitelistWriter(directory: directory)
+        everything.whitelist = ["example.com"]
+        let rules = builder.rules(for: .ads, in: everything)
+        try store.save(RuleBuilder.encoded(rules + [XCTUnwrap(rules.last)]), for: .ads)
+        XCTAssertEqual(writer.update(.ads, from: ["example.com"], to: []), .changed)
+        everything.whitelist = []
+        XCTAssertEqual(
+            store.rules(for: .ads),
+            try RuleBuilder.encoded(builder.rules(for: .ads, in: everything))
+        )
+    }
+
+    func testVerifierRejectsAnInvalidPattern() async {
+        do {
+            try await RuleVerifier.verify([RuleBuilder.rule(for: CustomRule(value: "ads("))])
+            XCTFail("Accepted an invalid pattern")
+        } catch {}
+    }
+
+    func testPageLoadsFollowTheRules() async throws {
+        let blocked = try await loaded(everything)
+        XCTAssertEqual(blocked, ["other"])
+
+        everything.subcategories.remove(.genericAds)
+        let withoutGenericAds = try await loaded(everything)
+        XCTAssertEqual(withoutGenericAds, ["ad", "other"])
+
+        everything.subcategories.insert(.genericAds)
+        everything.whitelist = ["example.com"]
+        let whitelisted = try await loaded(everything)
+        XCTAssertEqual(whitelisted, ["ad", "custom", "other"])
+
+        everything.whitelist = []
+        everything.categories = []
+        let customOnly = try await loaded(everything)
+        XCTAssertEqual(customOnly, ["ad", "other"])
+
+        everything.isProtectionOn = false
+        let off = try await loaded(everything)
+        XCTAssertEqual(off, ["ad", "custom", "other"])
+    }
+
+    func testDomainNormalization() {
+        XCTAssertEqual(Domain.normalized(" https://www.Example.com/path?q=1 "), "example.com")
+        XCTAssertEqual(Domain.normalized("news.example.co.uk"), "news.example.co.uk")
+        for input in ["", "example", "exa mple.com", "*.example.com", "-.com"] {
+            XCTAssertNil(Domain.normalized(input), input)
+        }
+    }
+
+    private func loaded(_ preferences: Preferences) async throws -> [String] {
+        var preferences = preferences
+        preferences.customRules = [CustomRule(value: "/custom-ad")]
+        let json = String(
+            decoding: try RuleBuilder.encoded(builder.rules(for: .ads, in: preferences)),
+            as: UTF8.self
+        )
+        let list = try await WKContentRuleListStore.default()
+            .compileContentRuleList(forIdentifier: "test", encodedContentRuleList: json)
+        let configuration = WKWebViewConfiguration()
+        configuration.userContentController.add(try XCTUnwrap(list))
+        let images = ImageServer()
+        for scheme in ["test"] { configuration.setURLSchemeHandler(images, forURLScheme: scheme) }
+        let view = WKWebView(frame: .zero, configuration: configuration)
+        let finished = expectation(description: "loaded")
+        let delegate = LoadDelegate { finished.fulfill() }
+        view.navigationDelegate = delegate
+        view.loadHTMLString(
+            """
+            <img src="test://ad.doubleclick.net/ad"><img src="test://example.com/custom-ad">
+            <img src="test://notdoubleclick.net/other">
+            """,
+            baseURL: URL(string: "test://shop.example.com/")
+        )
+        await fulfillment(of: [finished], timeout: 20)
+        return images.names.sorted()
+    }
+}
+
+private final class ImageServer: NSObject, WKURLSchemeHandler {
+    var names: [String] = []
+
+    func webView(_ webView: WKWebView, start task: any WKURLSchemeTask) {
+        guard let url = task.request.url else { return }
+        names.append(url.lastPathComponent == "custom-ad" ? "custom" : url.lastPathComponent)
+        task.didReceive(URLResponse(url: url, mimeType: "image/png", expectedContentLength: 0, textEncodingName: nil))
+        task.didFinish()
+    }
+
+    func webView(_ webView: WKWebView, stop task: any WKURLSchemeTask) {}
+}
+
+private final class LoadDelegate: NSObject, WKNavigationDelegate {
+    private let finish: () -> Void
+
+    init(finish: @escaping () -> Void) {
+        self.finish = finish
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        finish()
+    }
+}

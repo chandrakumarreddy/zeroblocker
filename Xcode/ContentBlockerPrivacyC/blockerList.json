@@ -1,0 +1,6 @@
+[
+  {
+    "trigger": { "url-filter": "/zeroblocker-test/privacy-c\\.js" },
+    "action": { "type": "block" }
+  }
+]

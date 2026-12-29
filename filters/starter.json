@@ -1,0 +1,75 @@
+{
+  "ads-generic": {
+    "loadType": "third-party",
+    "hosts": [
+      "doubleclick.net", "googlesyndication.com", "googleadservices.com", "adnxs.com",
+      "amazon-adsystem.com", "criteo.com", "criteo.net", "rubiconproject.com", "pubmatic.com",
+      "openx.net", "taboola.com", "outbrain.com", "casalemedia.com", "adsrvr.org", "media.net",
+      "smartadserver.com", "33across.com", "sharethrough.com", "teads.tv", "3lift.com",
+      "moatads.com", "indexww.com", "bidswitch.net", "lijit.com", "yieldmo.com", "adform.net",
+      "gumgum.com"
+    ],
+    "selectors": ["ins.adsbygoogle", "[id^=\"google_ads_iframe\"]", "[id^=\"div-gpt-ad\"]"]
+  },
+  "ads-video": {
+    "loadType": "third-party",
+    "hosts": ["springserve.com", "spotxchange.com", "spotx.tv", "fwmrm.net", "innovid.com", "tremorhub.com"]
+  },
+  "ads-popups": {
+    "hosts": ["popads.net", "popcash.net", "propellerads.com", "adsterra.com", "onclickads.net", "exoclick.com"]
+  },
+  "trackers": {
+    "loadType": "third-party",
+    "hosts": [
+      "scorecardresearch.com", "quantserve.com", "bluekai.com", "demdex.net", "krxd.net",
+      "rlcdn.com", "everesttech.net", "agkn.com", "crwdcntrl.net", "tapad.com", "exelator.com",
+      "eyeota.net", "ml314.com", "mathtag.com", "adsymptotic.com", "id5-sync.com", "liadm.com"
+    ]
+  },
+  "analytics": {
+    "loadType": "third-party",
+    "hosts": [
+      "google-analytics.com", "hotjar.com", "mixpanel.com", "fullstory.com", "mouseflow.com",
+      "crazyegg.com", "clarity.ms", "chartbeat.com", "chartbeat.net", "segment.io",
+      "heapanalytics.com", "amplitude.com", "mc.yandex.ru", "luckyorange.com", "inspectlet.com",
+      "statcounter.com", "nr-data.net"
+    ]
+  },
+  "social-widgets": {
+    "loadType": "third-party",
+    "hosts": [
+      "connect.facebook.net", "platform.twitter.com", "platform.linkedin.com",
+      "assets.pinterest.com", "addthis.com", "sharethis.com", "addtoany.com"
+    ]
+  },
+  "fingerprinting": {
+    "loadType": "third-party",
+    "hosts": ["fpjs.io", "fpcdn.io", "fpnpmcdn.net"]
+  },
+  "cryptominers": {
+    "loadType": "third-party",
+    "hosts": [
+      "coinhive.com", "coin-hive.com", "authedmine.com", "crypto-loot.com", "cryptoloot.pro",
+      "coinimp.com", "webminepool.com", "minero.cc", "jsecoin.com"
+    ]
+  },
+  "first-party": {
+    "loadType": "first-party",
+    "paths": [
+      "/cdn-cgi/zaraz/", "/cdn-cgi/rum", "/_vercel/insights/", "/_vercel/speed-insights/",
+      "/matomo.js", "/matomo.php", "/piwik.js", "/piwik.php"
+    ]
+  },
+  "annoyances": {
+    "selectors": [
+      "#onetrust-banner-sdk", "#onetrust-consent-sdk", "#CybotCookiebotDialog", ".cc-window",
+      "#cookie-law-info-bar", "#truste-consent-track", "#usercentrics-root"
+    ]
+  },
+  "adult": {
+    "hosts": [
+      "pornhub.com", "xvideos.com", "xnxx.com", "xhamster.com", "redtube.com", "youporn.com",
+      "spankbang.com", "chaturbate.com", "stripchat.com", "brazzers.com"
+    ]
+  }
+}

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ZeroBlocker</title>
+    <link rel="stylesheet" href="popup.css" />
+    <script src="popup.js" defer></script>
+  </head>
+  <body>
+    <main aria-busy="true">
+      <header>
+        <h1>ZeroBlocker</h1>
+        <p id="host"></p>
+      </header>
+      <p id="message" role="status"></p>
+      <section id="site" hidden>
+        <fieldset id="block">
+          <legend id="question"></legend>
+          <button id="yes" type="button">Yes</button>
+          <button id="no" type="button">No</button>
+        </fieldset>
+        <p id="count"></p>
+        <section id="trackers" aria-labelledby="trackers-title" hidden>
+          <h2 id="trackers-title">Trackers on this page</h2>
+          <div id="categories"></div>
+        </section>
+        <p id="unsupported" class="note" hidden></p>
+        <details>
+          <summary>What this number means</summary>
+          <p class="note">
+            Images, scripts and media that did not load and match a site in your active filters. Safari does not
+            report every blocked request to extensions, so the real number can be higher. It resets when the page
+            loads again.
+          </p>
+        </details>
+      </section>
+      <label class="option">
+        <input id="fingerprinting" type="checkbox" role="switch" aria-describedby="fingerprinting-note" />
+        <span>Fingerprinting protection</span>
+      </label>
+      <p id="fingerprinting-note" class="note">
+        Adds light noise to canvas and audio data on all sites. It can break some image and audio tools. Reload the
+        page to apply it.
+      </p>
+      <button id="open" type="button" class="secondary">Open ZeroBlocker app</button>
+    </main>
+  </body>
+</html>

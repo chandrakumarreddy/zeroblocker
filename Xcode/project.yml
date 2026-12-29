@@ -1,4 +1,8 @@
 name: ZeroBlocker
+include:
+  - path: InAppFilter/target.yml
+    relativePaths: false
+    enable: ${IN_APP_FILTER}
 options:
   deploymentTarget:
     iOS: "17.4"
@@ -10,6 +14,9 @@ configFiles:
 packages:
   SafariCore:
     path: ../swift/SafariCore
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    from: 2.6.0
 targetTemplates:
   Extension:
     type: app-extension
@@ -30,14 +37,19 @@ targetTemplates:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).${rules}
-        EXTENSION_DISPLAY_NAME: ZeroBlocker ${label}
+        EXTENSION_DISPLAY_NAME: ${label}
         RULES_FILE_NAME: ${rules}.json
         INFOPLIST_FILE: Shared/ContentBlocker-Info.plist
 targets:
   ZeroBlockerHost:
     type: application
     platform: [iOS, macOS, visionOS]
-    sources: [ZeroBlockerHost]
+    sources:
+      - path: ZeroBlockerHost
+      - path: InAppFilter/Core
+      - path: WebExtension/ScriptletLog.swift
+      - path: ../filters/starter.json
+        buildPhase: resources
     settings:
       base:
         PRODUCT_NAME: ZeroBlocker
@@ -45,20 +57,43 @@ targets:
         CODE_SIGN_ENTITLEMENTS: ZeroBlockerHost/iOS.entitlements
         "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": ZeroBlockerHost/macOS.entitlements
         ENABLE_HARDENED_RUNTIME: YES
+        INFOPLIST_FILE: ZeroBlockerHost/Info.plist
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: ZeroBlocker
+        "ASSETCATALOG_COMPILER_APPICON_NAME[sdk=iphone*]": AppIcon
+        "ASSETCATALOG_COMPILER_APPICON_NAME[sdk=macosx*]": AppIcon
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
     dependencies:
       - package: SafariCore
+      - package: Sparkle
+        platforms: [macOS]
       - sdk: SafariServices.framework
       - target: ContentBlockerAds_${platform}
       - target: ContentBlockerPrivacyA_${platform}
       - target: ContentBlockerPrivacyB_${platform}
+      - target: ContentBlockerPrivacyC_${platform}
       - target: ContentBlockerAnnoyances_${platform}
       - target: ContentBlockerAdult_${platform}
       - target: WebExtension_${platform}
     scheme: {}
+  ZeroBlockerTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: ../tests/ZeroBlockerTests
+      - path: ZeroBlockerHost/Model
+      - path: ZeroBlockerHost/Sync
+        excludes: [SyncView.swift]
+      - path: InAppFilter/Core
+      - path: ../filters/starter.json
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).tests
+        GENERATE_INFOPLIST_FILE: YES
   ContentBlockerAds:
     templates: [ContentBlocker]
     templateAttributes:
@@ -74,6 +109,11 @@ targets:
     templateAttributes:
       rules: privacy-b
       label: Privacy B
+  ContentBlockerPrivacyC:
+    templates: [ContentBlocker]
+    templateAttributes:
+      rules: privacy-c
+      label: Privacy C
   ContentBlockerAnnoyances:
     templates: [ContentBlocker]
     templateAttributes:
@@ -86,10 +126,19 @@ targets:
       label: Adult Content
   WebExtension:
     templates: [Extension]
-    sources: [WebExtension]
+    sources:
+      - path: WebExtension
+      - path: ZeroBlockerHost/Model
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).web-extension
         INFOPLIST_FILE: WebExtension/Info.plist
     dependencies:
       - package: SafariCore
+schemes:
+  ZeroBlockerTests:
+    build:
+      targets:
+        ZeroBlockerTests: [test]
+    test:
+      targets: [ZeroBlockerTests]

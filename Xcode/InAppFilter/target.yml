@@ -1,0 +1,25 @@
+targets:
+  InAppFilter:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: InAppFilter
+        excludes: [target.yml, Host.entitlements]
+    settings:
+      base:
+        PRODUCT_NAME: InAppFilter
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).in-app-filter
+        INFOPLIST_FILE: InAppFilter/Info.plist
+        CODE_SIGN_ENTITLEMENTS: InAppFilter/iOS.entitlements
+        SWIFT_OBJC_BRIDGING_HEADER: InAppFilter/InAppFilter-Bridging-Header.h
+        APPLICATION_EXTENSION_API_ONLY: YES
+    dependencies:
+      - sdk: NetworkExtension.framework
+      - sdk: libresolv.tbd
+  ZeroBlockerHost:
+    settings:
+      base:
+        "CODE_SIGN_ENTITLEMENTS[sdk=iphone*]": InAppFilter/Host.entitlements
+    dependencies:
+      - target: InAppFilter
+        platforms: [iOS]
