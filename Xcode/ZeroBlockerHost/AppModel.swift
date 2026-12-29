@@ -54,6 +54,9 @@ final class AppModel {
         .init(majorVersion: 26, minorVersion: 0, patchVersion: 0)
     )
     @ObservationIgnored private var applying: Task<Void, Never>?
+    @ObservationIgnored private var requested: (downloads: Bool, force: Bool)?
+    @ObservationIgnored private var changed: Set<ContentBlocker> = []
+    @ObservationIgnored private var reloading: Set<ContentBlocker> = []
     @ObservationIgnored private var lastCheck = Date.now
 
     init() {
@@ -123,12 +126,18 @@ final class AppModel {
         let writer = WhitelistWriter(directory: store.directory)
         for blocker in ContentBlocker.allCases {
             let lists = (old: old.whitelist(for: blocker), new: preferences.whitelist(for: blocker))
-            guard lists.old != lists.new, writer.update(blocker, from: lists.old, to: lists.new) == .changed,
-                  let data = store.rules(for: blocker)
-            else {
+            guard lists.old != lists.new, writer.update(blocker, from: lists.old, to: lists.new) == .changed else {
                 continue
             }
-            Task { await reloadSafari(blocker, digest: data.digest) }
+            changed.insert(blocker)
+            guard reloading.insert(blocker).inserted else { continue }
+            Task {
+                while changed.remove(blocker) != nil {
+                    guard let digest = store.rules(for: blocker)?.digest else { continue }
+                    await reloadSafari(blocker, digest: digest)
+                }
+                reloading.remove(blocker)
+            }
         }
     }
 
@@ -161,23 +170,48 @@ final class AppModel {
     }
 
     private func apply(downloads: Bool, force: Bool = false) {
-        let previous = applying
+        requested = (downloads || requested?.downloads == true, force || requested?.force == true)
+        guard applying == nil else { return }
         applying = Task {
-            await previous?.value
-            defer { activity = nil }
-            summary = await library.summary()
-            hasCounts = true
-            statuses = await library.statuses()
-            if summary.compiled == nil { await load(nil) }
-            let sources = sources(for: preferences)
-            if downloads {
-                activity = .downloading
-                failures = await library.update(sources, force: force)
-                lastCheck = .now
+            if !hasCounts {
+                summary = await library.summary()
+                hasCounts = true
+                statuses = await library.statuses()
             }
-            await load(sources)
-            statuses = await library.statuses()
+            while let next = requested {
+                requested = nil
+                await perform(downloads: next.downloads, force: next.force)
+            }
+            activity = nil
+            applying = nil
+            malloc_zone_pressure_relief(nil, 0)
         }
+    }
+
+    private func perform(downloads: Bool, force: Bool) async {
+        if summary.compiled == nil { await load(nil) }
+        let sources = sources(for: preferences)
+        if downloads {
+            activity = .downloading
+            do {
+                let result = try await update(sources, force: force)
+                failures = result.failures
+                statuses = result.statuses
+            } catch {
+                message = "The filter lists could not be updated. \(error.localizedDescription)"
+            }
+            lastCheck = .now
+        }
+        guard requested == nil else { return }
+        await load(sources)
+    }
+
+    private func update(_ sources: [FilterSource], force: Bool) async throws -> UpdatedLists {
+        #if os(macOS)
+        try await RuleWorker.run(.update(directory: store.directory, sources: sources.map(\.id), force: force))
+        #else
+        await library.updated(sources, force: force)
+        #endif
     }
 
     private func load(_ sources: [FilterSource]?) async {
@@ -212,14 +246,14 @@ final class AppModel {
         _ sources: [FilterSource]?, for preferences: Preferences, into output: URL
     ) async throws -> BuiltRules {
         #if os(macOS)
-        try await RuleWorker.run(RuleBuildRequest(
+        try await RuleWorker.run(.build(RuleBuildRequest(
             directory: store.directory,
             output: output,
             starter: starter,
             supportsFrameURL: supportsFrameURL,
             sources: sources?.map(\.id),
             preferences: preferences
-        ))
+        )))
         #else
         try await library.build(sources, for: preferences, into: output)
         #endif

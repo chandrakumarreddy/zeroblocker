@@ -202,12 +202,27 @@ private struct HomePanel: View {
         }
         if !model.disabledBlockers.isEmpty {
             Section {
+                #if os(macOS)
                 LabeledContent {
                     OpenSafariSettingsButton()
                 } label: {
                     Label("Some extensions are off in Safari", systemImage: "exclamationmark.triangle")
                     Text(model.disabledBlockers.map(\.name).formatted())
                 }
+                #else
+                Label {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Some extensions are off in Safari")
+                        Text(model.disabledBlockers.map(\.name).formatted())
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                        OpenSafariSettingsButton()
+                            .padding(.top, 4)
+                    }
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle")
+                }
+                #endif
             }
         }
     }

@@ -18,13 +18,6 @@ struct BuiltRules: Codable, Sendable {
     var problem: String?
 }
 
-struct RuleBuildReply: Codable {
-    var rules: BuiltRules?
-    var error: String?
-
-    static let fileName = "reply.json"
-}
-
 extension Data {
     var digest: String { SHA256.hash(data: self).map { String(format: "%02x", $0) }.joined() }
 }

@@ -1,7 +1,7 @@
 import Foundation
 
-struct RuleCheck: Identifiable, Equatable, Sendable {
-    enum Kind: String, Sendable {
+struct RuleCheck: Codable, Identifiable, Equatable, Sendable {
+    enum Kind: String, Codable, Sendable {
         case safari
         case limit
         case whitelist
@@ -31,7 +31,7 @@ struct RuleCheck: Identifiable, Equatable, Sendable {
         }
     }
 
-    enum Outcome: Equatable, Sendable {
+    enum Outcome: Codable, Equatable, Sendable {
         case proved
         case violated(String)
         case unproved(String)
@@ -51,7 +51,7 @@ struct RuleCheck: Identifiable, Equatable, Sendable {
     }
 }
 
-struct RuleReport: Equatable, Sendable {
+struct RuleReport: Codable, Equatable, Sendable {
     enum Verdict: String, Sendable {
         case proved = "Proved"
         case violated = "Violated"
@@ -80,6 +80,25 @@ enum RuleChecker {
     static let maximumRules = 150_000
 
     static func check(_ category: Category, in store: SharedStore, whitelist: [String]) async -> RuleReport {
+        #if os(macOS)
+        if RuleWorker.isBundled {
+            do {
+                return try await RuleWorker.run(
+                    .check(category, directory: store.directory, whitelist: whitelist)
+                )
+            } catch {
+                return RuleReport(checks: [.init(
+                    kind: .safari, outcome: .unproved("The test could not finish. \(error.localizedDescription)")
+                )])
+            }
+        }
+        #endif
+        return await checkInProcess(category, in: store, whitelist: whitelist)
+    }
+
+    static func checkInProcess(
+        _ category: Category, in store: SharedStore, whitelist: [String]
+    ) async -> RuleReport {
         var files: Rules = []
         for blocker in category.blockers {
             guard let data = store.rules(for: blocker) else {

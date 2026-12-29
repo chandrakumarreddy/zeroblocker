@@ -169,7 +169,7 @@ targets:
       - path: WebExtension
       - path: Shared/SharedFolder.swift
       - path: ZeroBlockerHost/Model
-        excludes: [AdblockParser.swift, AdvancedListContent.swift, FilterCompiler.swift, FilterLibrary.swift, FilterUpdater.swift, RuleBuild.swift, RuleCheck.swift, RuleMatcher.swift, RuleVerifier.swift]
+        excludes: [AdblockParser.swift, AdvancedListContent.swift, FilterCompiler.swift, FilterLibrary.swift, FilterUpdater.swift, RuleBuild.swift, RuleCheck.swift, RuleMatcher.swift, RuleVerifier.swift, RuleWorker.swift]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).web-extension
