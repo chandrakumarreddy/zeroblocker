@@ -7,6 +7,7 @@
 - Six content blockers: Ads, Privacy A, Privacy B, Privacy C, Annoyances, and Adult Content.
 - Filter lists downloaded from their publishers and compiled on the device.
 - Web extension with a popup, element hiding, page scripts, and fingerprinting protection that is on by default.
+- Regional ad and tracker lists for the languages and country of the device are on by default.
 - iCloud sync and macOS updates for signed builds.
 - Optional in-app tracker filter for iOS, for builds signed with a paid account.
 - "Verify filters" checks each rule group and shows Proved, Violated, or Not proved with an example.

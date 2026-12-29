@@ -3,7 +3,7 @@ import Foundation
 struct Preferences: Codable, Equatable, Sendable {
     var isProtectionOn = true
     var categories: Set<Category> = [.ads, .privacy, .annoyances]
-    var subcategories = Set(Subcategory.allCases).subtracting([.regionalAds, .regionalTrackers])
+    var subcategories = Set(Subcategory.allCases)
     var customRules: [CustomRule] = []
     var whitelist: [String] = []
     var regions: Set<String>?

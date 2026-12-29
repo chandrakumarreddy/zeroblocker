@@ -11,7 +11,7 @@ Safari extensions share a budget of 50,000 rules each, so a list that mostly rep
 | `ads-generic` | AdGuard Base (Safari build), uBlock filters | AdGuard Base already contains EasyList. uBlock filters mainly add scriptlets. |
 | `ads-video` | uBlock quick fixes | Video sites, YouTube included. |
 | `ads-popups` | None | Covered by the pop-up rules inside the `ads-generic` lists. |
-| `ads-regional` | IndianList and 19 other regional lists | Download only the lists for the languages in use. IndianList covers Hindi and 11 other languages of India and South Asia. |
+| `ads-regional` | IndianList and 19 other regional lists | On by default. Download only the lists for the languages and country of the device. IndianList covers Hindi and 11 other languages of India and South Asia. |
 | `trackers` | EasyPrivacy, DuckDuckGo Tracker Radar, Disconnect | |
 | `cname-cloaked` | AdGuard CNAME-cloaked ads | EasyPrivacy already contains its own CNAME files. The full AdGuard CNAME tracker list is over 9 MB and does not fit. |
 | `analytics` | Five sections of AdGuard Tracking Protection | The complete list is 3.6 MB, largely first-party host names, and is expected to exceed one extension. |

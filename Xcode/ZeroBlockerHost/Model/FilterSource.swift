@@ -33,6 +33,15 @@ struct InAppSource: DownloadableList {
 extension FilterSource {
     static let catalogue: [FilterSource] = ads + regionalAds + privacy + annoyances + adult
 
+    static func regions(languages: Set<String>, country: String?) -> Set<String> {
+        var languages = languages
+        if let country, let local = Locale(identifier: Locale(identifier: "und_\(country)").language.maximalIdentifier)
+            .language.languageCode?.identifier {
+            languages.insert(local)
+        }
+        return Set(catalogue.filter { !languages.isDisjoint(with: $0.languages) }.compactMap(\.region))
+    }
+
     private static let easyListLicense = "GPL-3.0-or-later or CC BY-SA 3.0"
     private static let assets = "https://ublockorigin.github.io/uAssets"
     private static let spyware = "https://raw.githubusercontent.com/AdguardTeam/AdguardFilters/master/SpywareFilter/sections"
