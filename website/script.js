@@ -23,6 +23,34 @@ for (const tab of tabs) {
   });
 }
 
+const videos = all("video");
+const motion = one("#motion");
+const visible = new Set();
+let isMoving = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function drawMotion() {
+  motion.textContent = isMoving ? "Pause motion" : "Play motion";
+  for (const video of videos) {
+    if (isMoving && visible.has(video)) video.play().catch(() => {});
+    else video.pause();
+  }
+}
+
+const watcher = new IntersectionObserver((entries) => {
+  for (const { target, isIntersecting } of entries) {
+    if (isIntersecting) visible.add(target);
+    else visible.delete(target);
+  }
+  drawMotion();
+});
+
+for (const video of videos) watcher.observe(video);
+motion.hidden = false;
+motion.addEventListener("click", () => {
+  isMoving = !isMoving;
+  drawMotion();
+});
+
 function drawProgress() {
   const root = document.documentElement;
   const length = root.scrollHeight - innerHeight;
