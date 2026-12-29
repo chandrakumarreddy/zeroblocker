@@ -18,6 +18,7 @@ function area() {
 function extension(pageReply = {}) {
   const sent = [];
   const injected = [];
+  const registered = [];
   const session = area();
   const tab = { id: 7, url: "https://site.example/", incognito: false };
   let listener;
@@ -29,6 +30,7 @@ function extension(pageReply = {}) {
     setWhitelisted: { needsApp: false },
   };
   const event = { addListener() {} };
+  let install;
   const browser = {
     runtime: {
       sendNativeMessage: async (_, message) => {
@@ -36,13 +38,13 @@ function extension(pageReply = {}) {
         return structuredClone(replies[message.name] ?? {});
       },
       onMessage: { addListener: (added) => (listener = added) },
-      onInstalled: event,
+      onInstalled: { addListener: (added) => (install = added) },
       onStartup: event,
     },
     storage: { session, local: area() },
     scripting: {
       getRegisteredContentScripts: async () => [],
-      registerContentScripts: async () => {},
+      registerContentScripts: async (scripts) => void registered.splice(0, Infinity, ...scripts.map(({ id }) => id)),
       executeScript: async (options) => {
         injected.push(options);
         return [{ result: { applied: [0], unsupported: 1 } }];
@@ -52,7 +54,7 @@ function extension(pageReply = {}) {
   };
   const target = page({ browser, structuredClone, clearTimeout });
   for (const name of ["scriptlets.js", "selection.js", "background.js"]) target.run(read(name));
-  return { sent, injected, session, tab, receive: (message, sender) => listener(message, sender) };
+  return { sent, injected, registered, session, tab, install: () => install(), receive: (message, sender) => listener(message, sender) };
 }
 
 const scriptlets = [
@@ -100,4 +102,15 @@ test("a web page cannot change the whitelist", async () => {
   const { sent, tab, receive } = extension();
   assert.equal(receive({ name: "setWhitelisted", isWhitelisted: true }, { tab, frameId: 0, url: tab.url }), undefined);
   assert.equal(sent.length, 0);
+});
+
+test("fingerprinting protection is on after install and stays off once turned off", async () => {
+  const { registered, install, receive } = extension();
+  await install();
+  assert.ok(registered.includes("fingerprint"));
+  assert.equal((await receive({ name: "status" }, popup)).isFingerprintingOn, true);
+  await receive({ name: "setFingerprinting", isFingerprintingOn: false }, popup);
+  await install();
+  assert.equal(registered.includes("fingerprint"), false);
+  assert.equal((await receive({ name: "status" }, popup)).isFingerprintingOn, false);
 });

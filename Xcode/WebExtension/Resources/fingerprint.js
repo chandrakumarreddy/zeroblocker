@@ -13,6 +13,7 @@
 
   const { getContext } = HTMLCanvasElement.prototype;
   const { drawImage, getImageData, putImageData } = CanvasRenderingContext2D.prototype;
+  if (/^function\s*\(/.test(Function.prototype.toString.call(getImageData))) return;
 
   const alterPixels = (image, left = 0, top = 0) => {
     const { data, width } = image;

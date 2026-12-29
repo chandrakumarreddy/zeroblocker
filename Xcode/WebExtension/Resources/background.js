@@ -29,7 +29,7 @@ function syncBuiltInScripts(revision) {
     const stored = await browser.storage.local.get("revision");
     if (revision !== undefined && stored.revision === revision) return;
     const settings = await native({ name: "settings" });
-    const { isFingerprintingOn = false } = await browser.storage.local.get("isFingerprintingOn");
+    const { isFingerprintingOn = true } = await browser.storage.local.get("isFingerprintingOn");
     const registered = await browser.scripting.getRegisteredContentScripts();
     if (registered.length > 0) {
       await browser.scripting.unregisterContentScripts({ ids: registered.map(({ id }) => id) });
@@ -130,7 +130,7 @@ async function activeTab() {
 
 async function status() {
   const tab = await activeTab();
-  const { isFingerprintingOn = false } = await browser.storage.local.get("isFingerprintingOn");
+  const { isFingerprintingOn = true } = await browser.storage.local.get("isFingerprintingOn");
   if (!tab?.url) return { page: "unavailable", isFingerprintingOn };
   const host = pageHost(tab.url);
   if (!host) return { page: "unsupported", isFingerprintingOn };

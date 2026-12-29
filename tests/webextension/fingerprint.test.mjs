@@ -35,3 +35,22 @@ test("audio and canvas readback change slightly and stay the same when read agai
   assert.ok(pixels.every((value) => Math.abs(value - 100) <= 1));
   assert.deepEqual([...context.getImageData(0, 0, 40, 40).data], pixels);
 });
+
+test("a second run on the same page adds no more noise", () => {
+  class CanvasRenderingContext2D {
+    drawImage() {}
+    putImageData() {}
+    getImageData(left, top, width, height) {
+      return { width, height, data: new Uint8ClampedArray(width * height * 4).fill(100) };
+    }
+  }
+  class HTMLCanvasElement {
+    getContext() {}
+  }
+  const { run } = page({ CanvasRenderingContext2D, HTMLCanvasElement, crypto });
+  run(read("fingerprint.js"));
+  run(read("fingerprint.js"));
+  const { data } = new CanvasRenderingContext2D().getImageData(0, 0, 100, 100);
+  const changed = data.filter((value) => value !== 100).length;
+  assert.ok(changed > 300 && changed < 900, `${changed} values changed`);
+});

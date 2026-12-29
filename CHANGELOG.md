@@ -6,6 +6,6 @@
 - One question for each website, "Block ads on example.com?", with Yes or No in the Safari popup and the app.
 - Six content blockers: Ads, Privacy A, Privacy B, Privacy C, Annoyances, and Adult Content.
 - Filter lists downloaded from their publishers and compiled on the device.
-- Web extension with a popup, element hiding, and page scripts.
+- Web extension with a popup, element hiding, page scripts, and fingerprinting protection that is on by default.
 - iCloud sync and macOS updates for signed builds.
 - Optional in-app tracker filter for iOS, for builds signed with a paid account.
