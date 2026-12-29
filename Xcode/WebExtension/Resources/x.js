@@ -15,7 +15,8 @@
       for (const instruction of value.instructions) {
         if (Array.isArray(instruction?.entries)) {
           instruction.entries = instruction.entries.filter((entry) => !isAdEntry(entry));
-          for (const { content } of instruction.entries) {
+          for (const entry of instruction.entries) {
+            const content = entry?.content;
             if (Array.isArray(content?.items)) content.items = content.items.filter((item) => !isPromoted(item));
           }
         }

@@ -28,7 +28,7 @@ enum BackgroundUpdate {
             task.setTaskCompleted(success: isComplete)
         }
         task.expirationHandler = {
-            MainActor.assumeIsolated { finish(false) }
+            Task { @MainActor in finish(false) }
         }
         Task {
             await model.updateLists(force: false)

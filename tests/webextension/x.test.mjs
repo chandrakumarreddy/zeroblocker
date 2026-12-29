@@ -34,3 +34,9 @@ test("promoted posts leave fetched timelines", async () => {
   target.context.text = JSON.stringify(timeline(ad, post(1)));
   assert.deepEqual(await target.run("new Response(text).json()"), timeline(post(1)));
 });
+
+test("an empty timeline entry does not break the page", () => {
+  const target = x();
+  target.context.text = JSON.stringify(timeline(null, ad, post(1)));
+  assert.deepEqual(JSON.parse(target.run("JSON.stringify(JSON.parse(text))")), timeline(null, post(1)));
+});

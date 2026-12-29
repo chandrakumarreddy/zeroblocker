@@ -300,7 +300,7 @@ struct WhitelistView: View {
 
     private var savedDomains: [String] {
         let typed = Domain.normalized(entry)
-        return (model.preferences.whitelist + (model.preferences.adsAllowed ?? [])).sorted().filter { $0 != typed }
+        return Set(model.preferences.whitelist + (model.preferences.adsAllowed ?? [])).sorted().filter { $0 != typed }
     }
 }
 
