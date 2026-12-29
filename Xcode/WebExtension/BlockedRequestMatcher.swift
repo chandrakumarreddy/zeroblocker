@@ -26,7 +26,7 @@ struct BlockedRequestMatcher: Sendable {
         var matches: [Match] = []
         for blocker in ContentBlocker.allCases where !pending.isEmpty {
             let file = directory.appendingPathComponent(blocker.fileName)
-            guard let data = try? Data(contentsOf: file, options: .mappedIfSafe) else { continue }
+            guard let data = try? Data(contentsOf: file, options: .alwaysMapped) else { continue }
             let blocked = blockedIndices(of: pending, topHost: topHost, in: data)
             matches += blocked.sorted().map {
                 Match(url: pending[$0].url, host: pending[$0].host, category: blocker.category.rawValue)

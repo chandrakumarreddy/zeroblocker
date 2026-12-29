@@ -39,7 +39,9 @@ struct SharedStore: Sendable {
 
     func loadPreferences() throws -> Preferences {
         guard FileManager.default.fileExists(atPath: preferencesURL.path) else { return Preferences() }
-        return try JSONDecoder().decode(Preferences.self, from: Data(contentsOf: preferencesURL))
+        var preferences = try JSONDecoder().decode(Preferences.self, from: Data(contentsOf: preferencesURL))
+        preferences.turnOnAdultBlockingOnce()
+        return preferences
     }
 
     func save(_ preferences: Preferences) throws {

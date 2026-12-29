@@ -1,5 +1,6 @@
 const cache = new Map();
 const visits = new Map();
+let lastVisit = 0;
 let logEntries = [];
 let logTimer = null;
 let queue = Promise.resolve();
@@ -34,9 +35,19 @@ function updateTab(tabId, change) {
   return result;
 }
 
-function resetTab(tabId, change = emptyTabState) {
-  visits.set(tabId, (visits.get(tabId) ?? 0) + 1);
-  return updateTab(tabId, change).catch(() => {});
+function currentVisit(tabId) {
+  if (!visits.has(tabId)) visits.set(tabId, (lastVisit += 1));
+  return visits.get(tabId);
+}
+
+function resetTab(tabId) {
+  visits.set(tabId, (lastVisit += 1));
+  return updateTab(tabId, emptyTabState).catch(() => {});
+}
+
+function forgetTab(tabId) {
+  visits.delete(tabId);
+  return updateTab(tabId, () => null).catch(() => {});
 }
 
 function syncBuiltInScripts(revision) {
@@ -104,6 +115,7 @@ async function runPage({ tab, frameId, url }) {
   const host = pageHost(url);
   const topHost = frameId === 0 ? host : pageHost(tab.url);
   if (!host || !topHost) return;
+  const visit = currentVisit(tab.id);
   const { isActive, allowsAds, revision, scriptlets } = await pageSettings(host, topHost, tab.incognito);
   const target = { tabId: tab.id, frameIds: [frameId] };
   const work = [];
@@ -121,7 +133,7 @@ async function runPage({ tab, frameId, url }) {
         .then(async ([{ result }]) => {
           if (!result) return;
           if (!tab.incognito) log(host, result.applied.map((index) => selected[index]));
-          if (result.unsupported > 0) {
+          if (result.unsupported > 0 && visits.get(tab.id) === visit) {
             await updateTab(tab.id, (state) => ({ ...state, unsupported: state.unsupported + result.unsupported }));
           }
         }),
@@ -134,7 +146,7 @@ async function runPage({ tab, frameId, url }) {
 async function countFailed({ tab, frameId, url }, urls) {
   const topHost = pageHost(frameId === 0 ? url : tab.url);
   if (!topHost || !Array.isArray(urls)) return;
-  const visit = visits.get(tab.id);
+  const visit = currentVisit(tab.id);
   const { matches } = await native({ name: "match", topHost, urls });
   if (matches.length > 0 && visits.get(tab.id) === visit) await updateTab(tab.id, (state) => addMatches(state, matches));
 }
@@ -230,8 +242,8 @@ browser.runtime.onMessage.addListener((message, sender) => {
 });
 
 browser.tabs.onUpdated.addListener((tabId, { status }, tab) => {
-  if (status === "loading" && !pageHost(tab.url)) resetTab(tabId, () => null);
+  if (status === "loading" && !pageHost(tab.url)) forgetTab(tabId);
 });
-browser.tabs.onRemoved.addListener((tabId) => resetTab(tabId, () => null));
+browser.tabs.onRemoved.addListener(forgetTab);
 browser.runtime.onInstalled.addListener(() => syncBuiltInScripts().catch(() => {}));
 browser.runtime.onStartup.addListener(() => syncBuiltInScripts().catch(() => {}));

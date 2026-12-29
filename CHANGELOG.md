@@ -5,6 +5,7 @@
 - App for macOS, iOS, and visionOS with categories, custom rules, and settings.
 - One question for each website, "Block ads on example.com?", with Yes or No in the Safari popup and the app.
 - Six content blockers: Ads, Privacy, Social, Extra, Cookie, and Adult. In Safari, each name starts with "ZeroBlocker".
+- Adult websites are blocked by default.
 - Filter lists downloaded from their publishers and compiled on the device.
 - Web extension with a popup, element hiding, page scripts, and fingerprinting protection that is on by default.
 - Regional ad and tracker lists for the languages and country of the device are on by default.

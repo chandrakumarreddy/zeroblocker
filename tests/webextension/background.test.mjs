@@ -159,6 +159,18 @@ test("a late answer for the previous page is not added to the new page", async (
   assert.deepEqual(session.values, {});
 });
 
+test("a tab closed before its first answer leaves no data", async () => {
+  const { replies, tab, close, session, receive } = extension();
+  let answer;
+  const { match } = replies;
+  replies.match = new Promise((resolve) => (answer = () => resolve(match)));
+  const counted = receive({ name: "failed", urls: ["https://ads.example/a"] }, { tab, frameId: 0, url: tab.url });
+  close(tab.id);
+  answer();
+  await counted;
+  assert.deepEqual(session.values, {});
+});
+
 test("a web page cannot change the whitelist", async () => {
   const { sent, tab, receive } = extension();
   assert.equal(receive({ name: "setWhitelisted", isWhitelisted: true }, { tab, frameId: 0, url: tab.url }), undefined);

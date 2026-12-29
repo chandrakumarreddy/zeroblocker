@@ -126,12 +126,31 @@ final class AdvancedListTests: XCTestCase {
         XCTAssertEqual(try store.loadPreferences(), preferences)
     }
 
-    func testEverythingButAdultContentIsBlockedOnAFirstLaunch() {
+    func testEverythingIsBlockedOnAFirstLaunch() {
         let preferences = Preferences()
-        let expected = Set(Subcategory.allCases).subtracting([.adult])
-        XCTAssertEqual(preferences.activeSubcategories, expected)
+        XCTAssertEqual(preferences.activeSubcategories, Set(Subcategory.allCases))
         XCTAssertTrue(preferences.blocksYouTubeAds)
         XCTAssertTrue(preferences.blocksXAds)
+    }
+
+    func testAdultBlockingTurnsOnOnceForSettingsFromAnOlderVersion() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = SharedStore(directory: folder, isShared: true)
+        var fields = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: JSONEncoder().encode(Preferences())) as? [String: Any]
+        )
+        fields["categories"] = ["ads"]
+        fields["hasAdultDefault"] = nil
+        try JSONSerialization.data(withJSONObject: fields).write(to: folder.appending(path: "preferences.json"))
+
+        var preferences = try store.loadPreferences()
+        XCTAssertEqual(preferences.categories, [.ads, .adult])
+
+        preferences.categories.remove(.adult)
+        try store.save(preferences)
+        XCTAssertEqual(try store.loadPreferences().categories, [.ads])
     }
 
     func testRegionalListsFollowTheLanguagesAndCountryOfTheDevice() {

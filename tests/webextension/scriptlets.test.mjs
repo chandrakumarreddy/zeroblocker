@@ -141,3 +141,11 @@ test("remove-attr and remove-class change matching elements", () => {
   assert.deepEqual([...attributes], ["id"]);
   assert.deepEqual([...classes], ["wide"]);
 });
+
+test("a trapped object can be assigned again any number of times", () => {
+  const target = page();
+  apply(target, ["abort-on-property-write", "app.ads.secret"]);
+  target.run("app = { ads: { secret: 1 } }; for (let i = 0; i < 20000; i += 1) app = app");
+  assert.equal(target.run("app.ads.secret"), 1);
+  assert.throws(() => target.run("app.ads.secret = 2"), { name: "ReferenceError" });
+});
