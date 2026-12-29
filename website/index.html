@@ -35,10 +35,13 @@
 <h1>Let the web in. <br>Keep the junk out.</h1>
 <p class="lead">A free, open source ad blocker for Safari on iPhone, iPad, Mac and Apple Vision Pro.</p>
 <div class="actions">
-<a class="button ink" href="https://github.com/chandrakumarreddy/zeroblocker/releases/download/preview-0.1.0/ZeroBlocker-0.1.0-unsigned.dmg">Download for Mac</a>
-<a class="button clear" href="https://github.com/chandrakumarreddy/zeroblocker">Read the code</a>
+<a class="button ink" data-on="mac" href="https://github.com/chandrakumarreddy/zeroblocker/releases/download/preview-0.1.0/ZeroBlocker-0.1.0-unsigned.dmg">Download for Mac</a>
+<button class="button ink" data-on="phone" data-link="send" type="button" hidden>Send link to my Mac</button>
+<a class="button clear" data-on="apple" href="https://github.com/chandrakumarreddy/zeroblocker/blob/main/docs/INSTALL-iOS.md" hidden>iPhone and iPad guide</a>
+<a class="button clear" data-on="mac android" href="https://github.com/chandrakumarreddy/zeroblocker">Read the code</a>
 </div>
-<p class="fine">Preview for macOS 15 or later on Apple silicon. It needs <a href="#install">a few extra steps</a>.</p>
+<p class="fine" data-on="mac">Preview for macOS 15 or later on Apple silicon. It needs <a href="#install">a few extra steps</a>.</p>
+<p class="fine" data-on="phone" hidden>The download only opens on a Mac with Apple silicon and macOS 15 or later.</p>
 <button class="sound" id="sound" type="button" aria-label="Turn sound on" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/><path class="slash" d="M4 3l16 18"/></svg></button>
 <button class="pause" id="motion" type="button" aria-label="Pause motion" hidden></button>
 </section>
@@ -269,8 +272,11 @@
 <div>
 <h2>Download it for Mac</h2>
 <p class="lead">For Apple silicon Macs with macOS 15 or later. This is an early preview, and Apple has not checked it.</p>
-<p class="get"><a class="button ink" href="https://github.com/chandrakumarreddy/zeroblocker/releases/download/preview-0.1.0/ZeroBlocker-0.1.0-unsigned.dmg">Download DMG</a><a class="button clear" href="https://github.com/chandrakumarreddy/zeroblocker/releases/download/preview-0.1.0/ZeroBlocker-0.1.0-mac.zip">Download app (.zip)</a></p>
-<p class="fine">The DMG is 0.8 MB and the zip is 1.2 MB. Both hold the same app.</p>
+<p class="get" data-on="mac"><a class="button ink" href="https://github.com/chandrakumarreddy/zeroblocker/releases/download/preview-0.1.0/ZeroBlocker-0.1.0-unsigned.dmg">Download DMG</a><a class="button clear" href="https://github.com/chandrakumarreddy/zeroblocker/releases/download/preview-0.1.0/ZeroBlocker-0.1.0-mac.zip">Download app (.zip)</a></p>
+<p class="fine" data-on="mac">The DMG is 0.8 MB and the zip is 1.2 MB. Both hold the same app.</p>
+<p class="get" data-on="phone" hidden><button class="button ink" data-link="send" type="button">Send link to my Mac</button><button class="button clear" data-link="copy" type="button">Copy link</button></p>
+<p class="fine" data-on="phone" hidden>This download won’t open on a phone or tablet. Open the link on your Mac to get it.</p>
+<p class="told" id="told" role="status"></p>
 <ul class="devices">
 <li><a href="https://github.com/chandrakumarreddy/zeroblocker/blob/main/docs/INSTALL-iOS.md"><b>iPhone and iPad</b><span>No direct download, because Apple requires a signed app. See the guide.</span></a></li>
 <li><a href="https://github.com/chandrakumarreddy/zeroblocker/blob/main/docs/INSTALL-visionOS.md"><b>Apple Vision Pro</b><span>No direct download yet. See the guide.</span></a></li>
