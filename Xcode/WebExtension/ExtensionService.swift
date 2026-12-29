@@ -12,6 +12,58 @@ enum HostMatch {
     }
 }
 
+struct ScriptletFile: Sendable {
+    let url: URL
+
+    func scriptlets(for patterns: Set<String>) -> [Scriptlet] {
+        guard let data = try? Data(contentsOf: url, options: .alwaysMapped) else { return [] }
+        let hashes = patterns.map { $0.utf8.reduce(Self.seed, Self.combine) }
+        let mask = hashes.reduce(0) { $0 | Self.bit($1) }
+        let decoder = JSONDecoder()
+        return data.withUnsafeBytes { bytes in
+            guard let base = bytes.baseAddress else { return [] }
+            var found: [Scriptlet] = []
+            var start = 0
+            while start < bytes.count {
+                let newline = memchr(base + start, 0x0A, bytes.count - start)
+                let end = newline.map { base.distance(to: UnsafeRawPointer($0)) } ?? bytes.count
+                if let json = Self.match(in: bytes, from: start, to: end, hashes: hashes, mask: mask) {
+                    let line = Data(bytes: base + json, count: end - json)
+                    if let scriptlet = try? decoder.decode(Scriptlet.self, from: line) { found.append(scriptlet) }
+                }
+                start = end + 1
+            }
+            return found
+        }
+    }
+
+    private static func match(
+        in bytes: UnsafeRawBufferPointer, from start: Int, to end: Int, hashes: [UInt64], mask: UInt64
+    ) -> Int? {
+        var isMatch = start < end && bytes[start] == 0x09
+        var hash = seed
+        for index in start ..< end {
+            let byte = bytes[index]
+            guard byte == 0x09 || byte == 0x2C else {
+                hash = combine(hash, byte)
+                continue
+            }
+            isMatch = isMatch || (mask & bit(hash) != 0 && hashes.contains(hash))
+            if byte == 0x09 { return isMatch ? index + 1 : nil }
+            hash = seed
+        }
+        return nil
+    }
+
+    private static let seed: UInt64 = 0xCBF2_9CE4_8422_2325
+
+    private static func bit(_ hash: UInt64) -> UInt64 { 1 << (hash & 63) }
+
+    private static func combine(_ hash: UInt64, _ byte: UInt8) -> UInt64 {
+        (hash ^ UInt64(byte)) &* 0x100_0000_01B3
+    }
+}
+
 enum ExtensionReply: Sendable {
     case page(isActive: Bool, allowsAds: Bool, revision: String, scriptlets: [Scriptlet])
     case settings(
@@ -76,17 +128,21 @@ actor ExtensionService {
     )
 
     private let store: SharedStore
-    private var scriptlets: [Scriptlet] = []
-    private var scriptletsRevision = ""
+    private var preferences = Preferences()
+    private var preferencesDate: TimeInterval?
 
     init(store: SharedStore) {
         self.store = store
     }
 
     func reply(to request: ExtensionRequest) throws -> ExtensionReply {
+        try autoreleasepool { try makeReply(to: request) }
+    }
+
+    private func makeReply(to request: ExtensionRequest) throws -> ExtensionReply {
         switch request {
         case let .page(host, topHost):
-            let preferences = try store.loadPreferences()
+            let preferences = try currentPreferences()
             let isActive = preferences.isProtectionOn && !preferences.isWhitelisted(topHost)
             let allowsAds = preferences.allowsAds(on: topHost)
             var scriptlets = isActive ? scriptlets(for: host, adding: preferences.trustedScriptlets) : []
@@ -98,7 +154,7 @@ actor ExtensionService {
                 scriptlets: scriptlets
             )
         case .settings:
-            let preferences = try store.loadPreferences()
+            let preferences = try currentPreferences()
             return .settings(
                 isProtectionOn: preferences.isProtectionOn,
                 whitelist: preferences.whitelist,
@@ -108,7 +164,7 @@ actor ExtensionService {
                 revision: revision
             )
         case let .site(host):
-            let preferences = try store.loadPreferences()
+            let preferences = try currentPreferences()
             return .site(
                 host: host,
                 isProtectionOn: preferences.isProtectionOn,
@@ -116,7 +172,7 @@ actor ExtensionService {
                 keepsTrackers: preferences.allowsAds(on: host) && !preferences.isWhitelisted(host)
             )
         case let .match(topHost, urls):
-            let preferences = try store.loadPreferences()
+            let preferences = try currentPreferences()
             guard preferences.isProtectionOn, !preferences.isWhitelisted(topHost) else { return .matches([]) }
             let matches = BlockedRequestMatcher(directory: store.directory).matches(for: urls, topHost: topHost)
             let allowsAds = preferences.allowsAds(on: topHost)
@@ -130,6 +186,10 @@ actor ExtensionService {
     }
 
     func setWhitelisted(_ isWhitelisted: Bool, host: String, keepsTrackers: Bool) throws -> WhitelistChange {
+        try autoreleasepool { try changeWhitelist(isWhitelisted, host: host, keepsTrackers: keepsTrackers) }
+    }
+
+    private func changeWhitelist(_ isWhitelisted: Bool, host: String, keepsTrackers: Bool) throws -> WhitelistChange {
         var preferences = try store.loadPreferences()
         let old = preferences
         preferences.setWhitelisted(isWhitelisted, host: host, keepsTrackers: keepsTrackers)
@@ -149,10 +209,8 @@ actor ExtensionService {
         )
     }
 
-    private var scriptletsURL: URL { store.directory.appendingPathComponent("scriptlets.json") }
-
     private var revision: String {
-        "\(modificationDate("preferences.json"))-\(modificationDate("scriptlets.json"))"
+        "\(modificationDate("preferences.json"))-\(modificationDate("scriptlets.txt"))"
     }
 
     private func modificationDate(_ name: String) -> TimeInterval {
@@ -161,14 +219,29 @@ actor ExtensionService {
         return date?.timeIntervalSince1970 ?? 0
     }
 
-    private func scriptlets(for host: String, adding trusted: [Scriptlet]) -> [Scriptlet] {
-        let current = "\(modificationDate("scriptlets.json"))"
-        if current != scriptletsRevision {
-            let data = (try? Data(contentsOf: scriptletsURL)) ?? Data("[]".utf8)
-            scriptlets = (try? JSONDecoder().decode([Scriptlet].self, from: data)) ?? []
-            scriptletsRevision = current
+    private func currentPreferences() throws -> Preferences {
+        let date = modificationDate("preferences.json")
+        if date != preferencesDate {
+            preferences = try store.loadPreferences()
+            preferences.customRules = []
+            preferences.advancedLists = preferences.advancedLists?.filter(\.isTrusted).map {
+                var list = $0
+                list.text = ""
+                return list
+            }
+            preferencesDate = date
         }
+        return preferences
+    }
+
+    private func scriptlets(for host: String, adding trusted: [Scriptlet]) -> [Scriptlet] {
         let patterns = HostMatch.patterns(for: host)
-        return (scriptlets + trusted).filter { $0.domains.isEmpty || $0.domains.contains(where: patterns.contains) }
+        let file = ScriptletFile(url: store.directory.appendingPathComponent("scriptlets.txt"))
+        return (file.scriptlets(for: patterns) + trusted).compactMap { scriptlet in
+            var match = scriptlet
+            match.domains.removeAll { !patterns.contains($0) }
+            match.excludedDomains.removeAll { !patterns.contains($0) }
+            return match.domains.isEmpty && !scriptlet.domains.isEmpty ? nil : match
+        }
     }
 }

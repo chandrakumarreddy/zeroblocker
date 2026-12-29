@@ -60,7 +60,7 @@ struct MenuBarIcon: View {
     let delegate: AppDelegate
 
     var body: some View {
-        Image(systemName: model.preferences.isProtectionOn ? "shield.lefthalf.filled" : "shield.slash")
+        Image(nsImage: .menuBarLogo(isOn: model.preferences.isProtectionOn))
             .accessibilityLabel(model.preferences.isProtectionOn ? "ZeroBlocker, on" : "ZeroBlocker, off")
             .onAppear { delegate.openWindow = { openWindow(id: AppDelegate.windowID) } }
             .onReceive(NotificationCenter.default.publisher(for: NSMenu.didBeginTrackingNotification)) { _ in
@@ -81,6 +81,21 @@ struct MenuBarMenu: View {
                 model.preferences.isProtectionOn = $0
             }
         ))
+        Divider()
+        ForEach(Category.allCases) { category in
+            Toggle(category.name, systemImage: category.symbol, isOn: Binding(
+                get: { model.preferences.categories.contains(category) },
+                set: { isOn in
+                    model.reloadPreferences()
+                    if isOn {
+                        model.preferences.categories.insert(category)
+                    } else {
+                        model.preferences.categories.remove(category)
+                    }
+                }
+            ))
+        }
+        .disabled(!model.preferences.isProtectionOn)
         Divider()
         Text(status)
         Button("Update Filter Lists") {

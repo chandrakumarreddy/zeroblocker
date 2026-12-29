@@ -3,6 +3,12 @@ import WebKit
 @MainActor
 enum RuleVerifier {
     static func verify(_ rules: [SafariRule]) async throws {
+        #if os(macOS)
+        if RuleWorker.isBundled {
+            let _: Bool = try await RuleWorker.run(.verify(rules))
+            return
+        }
+        #endif
         try await verify(RuleBuilder.encoded(rules))
     }
 

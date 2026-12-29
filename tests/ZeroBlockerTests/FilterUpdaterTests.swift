@@ -150,6 +150,64 @@ final class FilterUpdaterTests: XCTestCase {
         return updater
     }
 
+    func testRulesAreReadAgainAfterTheyAreReleased() async throws {
+        StubProtocol.reply(body: Self.list)
+        let library = try makeLibrary()
+        _ = await library.update([source], force: true)
+        try await library.compile([source])
+        let first = try await library.files(for: Preferences())
+        let second = try await library.files(for: Preferences())
+        let relaunched = try await makeLibrary().files(for: Preferences())
+        XCTAssertGreaterThan(first.counts.values.reduce(0, +), 20)
+        XCTAssertEqual(second.files, first.files)
+        XCTAssertEqual(relaunched.files, first.files)
+    }
+
+    func testLostRulesAreReportedAndThenRebuilt() async throws {
+        StubProtocol.reply(body: Self.list)
+        let library = try makeLibrary()
+        _ = await library.update([source], force: true)
+        try await library.compile([source])
+        let first = try await library.files(for: Preferences())
+        try FileManager.default.removeItem(at: directory.appendingPathComponent("compiled.rules"))
+        do {
+            _ = try await library.files(for: Preferences())
+            XCTFail("Lost rules were not reported")
+        } catch {}
+        try await library.compile([source])
+        let rebuilt = try await library.files(for: Preferences())
+        XCTAssertEqual(rebuilt.files, first.files)
+    }
+
+    func testBuiltRulesAreWrittenAsTheFilesSafariLoads() async throws {
+        StubProtocol.reply(body: Self.list)
+        let library = try makeLibrary()
+        _ = await library.update([source], force: true)
+        let output = directory.appendingPathComponent("output")
+        let built = try await library.build([source], for: Preferences(), into: output)
+        let expected = try await library.files(for: Preferences())
+        let store = SharedStore(directory: directory.appendingPathComponent("shared"), isShared: true)
+        let fresh = SharedStore(directory: output, isShared: false)
+        XCTAssertNil(built.problem)
+        XCTAssertNotNil(built.summary.compiled)
+        for blocker in ContentBlocker.allCases {
+            try store.adopt(blocker, from: fresh)
+            XCTAssertEqual(store.rules(for: blocker), expected.files[blocker])
+            XCTAssertEqual(built.digests[blocker], expected.files[blocker]?.digest)
+        }
+    }
+
+    private func makeLibrary() throws -> FilterLibrary {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [StubProtocol.self]
+        return FilterLibrary(
+            directory: directory,
+            builder: try RuleBuilder(starter: Data("{}".utf8)),
+            supportsFrameURL: false,
+            session: URLSession(configuration: configuration)
+        )
+    }
+
     private func assertCopyIsKept(by updater: FilterUpdater, line: UInt = #line) async {
         let data = await updater.cachedData(for: source)
         XCTAssertEqual(data, Data(Self.list.utf8), line: line)

@@ -38,27 +38,31 @@ struct RuleBuilder: Sendable {
 
     func rules(for blocker: ContentBlocker, in preferences: Preferences, lists: [SafariRule] = []) -> [SafariRule] {
         guard preferences.isProtectionOn else { return [Self.placeholder] }
-        var rules: [SafariRule] = []
+        let ends = ends(for: blocker, in: preferences)
+        return ends.head + (preferences.categories.contains(blocker.category) ? lists : []) + ends.tail
+    }
+
+    func ends(for blocker: ContentBlocker, in preferences: Preferences) -> (head: [SafariRule], tail: [SafariRule]) {
+        guard preferences.isProtectionOn else { return ([Self.placeholder], []) }
+        var head: [SafariRule] = []
+        var tail: [SafariRule] = []
         if preferences.categories.contains(blocker.category) {
-            rules.append(Self.testRule(for: blocker))
+            head.append(Self.testRule(for: blocker))
             for subcategory in blocker.category.subcategories
             where subcategory.blocker == blocker && preferences.subcategories.contains(subcategory) {
-                rules += builtIn[subcategory] ?? []
+                head += builtIn[subcategory] ?? []
             }
-            rules += lists
         }
-        if blocker == .ads {
-            if preferences.usesCustomRules { rules += preferences.customRules.map(Self.rule) }
-        }
-        guard !rules.isEmpty else { return [Self.placeholder] }
+        if blocker == .ads, preferences.usesCustomRules { tail = preferences.customRules.map(Self.rule) }
+        guard !head.isEmpty || !tail.isEmpty else { return ([Self.placeholder], []) }
         let whitelist = preferences.whitelist(for: blocker)
         if !whitelist.isEmpty {
-            rules.append(SafariRule(
+            tail.append(SafariRule(
                 trigger: .init(urlFilter: ".*", ifDomain: whitelist.map { "*\($0)" }),
                 action: .init(type: "ignore-previous-rules")
             ))
         }
-        return rules
+        return (head, tail)
     }
 
     static func rule(for custom: CustomRule) -> SafariRule {

@@ -1,179 +1,274 @@
 import SwiftUI
 
 enum Panel: Hashable {
+    case home
     case category(Category)
     case customRules
+    case whitelist
     case settings
 }
 
 struct HomeView: View {
     @Environment(AppModel.self) private var model
-    @State private var column = NavigationSplitViewColumn.sidebar
+    #if !os(macOS)
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @State private var path: [Panel] = []
+    #endif
 
     var body: some View {
-        NavigationSplitView(preferredCompactColumn: $column) {
-            FilterList(selection: model.panel) {
-                model.panel = $0
-                column = .detail
+        #if os(macOS)
+        split
+        #else
+        if sizeClass == .compact {
+            NavigationStack(path: $path) {
+                HomePanel { path = [$0] }
+                    .navigationDestination(for: Panel.self) { PanelView(panel: $0) }
+                    .toolbar {
+                        Button("Settings", systemImage: "gearshape") { path = [.settings] }
+                    }
             }
-            .navigationSplitViewColumnWidth(min: 290, ideal: 330, max: 400)
-        } detail: {
-            NavigationStack {
-                switch model.panel {
-                case let .category(category): CategoryView(category: category)
-                case .customRules: CustomRulesView()
-                case .settings: SettingsView()
-                }
-            }
-            .id(model.panel)
+        } else {
+            split
         }
-        .navigationSplitViewStyle(.balanced)
+        #endif
+    }
+
+    private var split: some View {
+        NavigationSplitView {
+            Sidebar()
+                .navigationSplitViewColumnWidth(min: 200, ideal: 220, max: 280)
+        } detail: {
+            NavigationStack { PanelView(panel: model.panel) }
+                .id(model.panel)
+        }
     }
 }
 
-private struct FilterList: View {
+private struct PanelView: View {
     @Environment(AppModel.self) private var model
-    #if !os(macOS)
-    @Environment(\.horizontalSizeClass) private var sizeClass
-    #endif
-    let selection: Panel
+    let panel: Panel
+
+    var body: some View {
+        switch panel {
+        case .home: HomePanel { model.panel = $0 }
+        case let .category(category): CategoryView(category: category)
+        case .customRules: CustomRulesView()
+        case .whitelist: WhitelistView()
+        case .settings: SettingsView()
+        }
+    }
+}
+
+private struct Sidebar: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        List(selection: Binding<Panel?>(
+            get: { model.panel },
+            set: { if let panel = $0 { model.panel = panel } }
+        )) {
+            row("Home", "house", .home)
+            Section {
+                ForEach(Category.allCases) { category in
+                    row(
+                        category.name,
+                        category.symbol,
+                        .category(category),
+                        isOn: model.preferences.categories.contains(category)
+                    )
+                }
+                row("Custom Rules", "slider.horizontal.3", .customRules, isOn: model.preferences.usesCustomRules)
+            }
+            Section {
+                row("Whitelist", "globe", .whitelist)
+                row("Settings", "gearshape", .settings)
+            }
+        }
+        .listStyle(.sidebar)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            HStack(spacing: 10) {
+                Logo(size: 32, isOn: model.preferences.isProtectionOn)
+                Text("ZeroBlocker").font(.headline)
+                Spacer()
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+        }
+        #if os(macOS)
+        .toolbar(removing: .sidebarToggle)
+        #endif
+    }
+
+    private func row(_ title: String, _ symbol: String, _ panel: Panel, isOn: Bool? = nil) -> some View {
+        HStack {
+            Label(title, systemImage: symbol)
+            Spacer()
+            if let isOn {
+                Text(isOn && model.preferences.isProtectionOn ? "On" : "Off").foregroundStyle(.secondary)
+            }
+        }
+        .tag(panel)
+    }
+}
+
+private struct HomePanel: View {
+    @Environment(AppModel.self) private var model
     let open: (Panel) -> Void
 
     var body: some View {
         @Bindable var model = model
-        ScrollView {
-            VStack(spacing: 10) {
-                Toggle("Protection", isOn: $model.preferences.isProtectionOn)
-                    .toggleStyle(.switch)
-                    .font(.headline)
-                    .padding(14)
-                    .card()
-                warnings
-                Group {
-                    ForEach(Category.allCases) { category in
-                        FilterCard(
-                            title: category.name,
-                            summary: summary(of: category),
-                            symbol: category.symbol,
-                            color: category.color,
-                            isOn: $model.preferences.categories.contains(category),
-                            isSelected: isSelected(.category(category))
-                        ) { open(.category(category)) }
-                    }
-                    FilterCard(
-                        title: "Custom Rules",
-                        summary: "Add your own rules and choose sites to leave alone.",
-                        symbol: "slider.horizontal.3",
-                        color: .teal,
-                        isOn: $model.preferences.usesCustomRules,
-                        isSelected: isSelected(.customRules)
-                    ) { open(.customRules) }
-                }
-                .disabled(!model.preferences.isProtectionOn)
-                Text(status)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(4)
+        CardForm {
+            #if os(macOS)
+            Section {} header: {
+                hero
+                    .padding(20)
+                    .background(heroColor, in: .rect(cornerRadius: 12))
             }
-            .padding()
+            #else
+            Section {
+                hero
+                    .padding(.vertical, 12)
+                    .listRowBackground(heroColor)
+            }
+            #endif
+            warnings
+            Section("What to block") {
+                ForEach(Category.allCases) { category in
+                    FilterRow(
+                        title: category.name,
+                        summary: category.summary,
+                        symbol: category.symbol,
+                        isOn: $model.preferences.categories.contains(category)
+                    ) { open(.category(category)) }
+                }
+                FilterRow(
+                    title: "Custom Rules",
+                    summary: "Your own rules, and sites to leave alone.",
+                    symbol: "slider.horizontal.3",
+                    isOn: $model.preferences.usesCustomRules
+                ) { open(.customRules) }
+            }
+            .disabled(!model.preferences.isProtectionOn)
+            Section {
+                LabeledContent {
+                    Button("Update Now") {
+                        Task { await model.updateLists(force: true) }
+                    }
+                    .disabled(model.activity != nil)
+                } label: {
+                    Text("Filter lists")
+                    Text(status)
+                }
+            }
         }
-        .pageBackground()
-        .navigationTitle("Filters")
-        .toolbar {
-            Button("Settings", systemImage: "gearshape") { open(.settings) }
+        .navigationTitle("Home")
+    }
+
+    private var hero: some View {
+        @Bindable var model = model
+        let isOn = model.preferences.isProtectionOn
+        return HStack(spacing: 16) {
+            LogoMark(hasSlash: isOn)
+                .stroke(style: LogoMark.style(for: 64))
+                .frame(width: 64, height: 64)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(isOn ? "Protection is on" : "Protection is off").font(.title.bold())
+                Text(headline).font(.body)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+            Toggle("Protection", isOn: $model.preferences.isProtectionOn)
+                .labelsHidden()
+                .toggleStyle(.switch)
+                .controlSize(.large)
+                .tint(.white.opacity(0.4))
         }
+        .foregroundStyle(.white)
+    }
+
+    private var heroColor: Color {
+        model.preferences.isProtectionOn ? .brand : Color(white: 0.35)
     }
 
     @ViewBuilder private var warnings: some View {
         if !model.isShared {
-            Label(
-                "This build isn't signed with a team, so Safari uses only its test rules. See the signing guide.",
-                systemImage: "exclamationmark.triangle"
-            )
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(14)
-            .card()
-        }
-        if !model.disabledBlockers.isEmpty {
-            VStack(alignment: .leading, spacing: 10) {
+            Section {
                 Label(
-                    "Off in Safari: \(model.disabledBlockers.map(\.name).formatted())",
+                    "This build isn't signed with a team, so Safari uses only its test rules. See the signing guide.",
                     systemImage: "exclamationmark.triangle"
                 )
-                OpenSafariSettingsButton()
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(14)
-            .card()
         }
+        if !model.disabledBlockers.isEmpty {
+            Section {
+                #if os(macOS)
+                LabeledContent {
+                    OpenSafariSettingsButton()
+                } label: {
+                    Label("Some extensions are off in Safari", systemImage: "exclamationmark.triangle")
+                    Text(model.disabledBlockers.map(\.name).formatted())
+                }
+                #else
+                Label {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Some extensions are off in Safari")
+                        Text(model.disabledBlockers.map(\.name).formatted())
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                        OpenSafariSettingsButton()
+                            .padding(.top, 4)
+                    }
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle")
+                }
+                #endif
+            }
+        }
+    }
+
+    private var headline: String {
+        guard model.preferences.isProtectionOn else { return "Ads and trackers are not blocked in Safari." }
+        guard model.hasCounts else { return "Blocking ads and trackers in Safari." }
+        let count = Category.allCases.reduce(0) { $0 + model.count($1) }
+        return "\(count.formatted()) rules are working in Safari."
     }
 
     private var status: String {
         if let activity = model.activity { return activity.text }
-        #if os(macOS)
-        let schedule = "Filters update once a day while ZeroBlocker is running."
-        #else
-        let schedule = "Filters update in the background about once a day."
-        #endif
-        guard let date = model.lastUpdate else { return schedule }
-        return "\(schedule) Last update: \(date.formatted(date: .long, time: .omitted))."
-    }
-
-    private func isSelected(_ panel: Panel) -> Bool {
-        #if os(macOS)
-        selection == panel
-        #else
-        sizeClass == .regular && selection == panel
-        #endif
-    }
-
-    private func summary(of category: Category) -> String {
-        guard model.hasCounts else { return category.summary }
-        return "\(category.summary) \(model.count(category).formatted()) rules."
+        guard let date = model.lastUpdate else { return "Updated about once a day" }
+        return "Updated \(date.formatted(date: .abbreviated, time: .shortened))"
     }
 }
 
-private struct FilterCard: View {
+private struct FilterRow: View {
     let title: String
     let summary: String
     let symbol: String
-    let color: Color
     @Binding var isOn: Bool
-    let isSelected: Bool
     let open: () -> Void
 
     var body: some View {
         HStack(spacing: 12) {
             Button(action: open) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Label {
-                        Text(title).font(.headline)
-                    } icon: {
-                        Image(systemName: symbol).foregroundStyle(color)
+                HStack(spacing: 12) {
+                    Image(systemName: symbol)
+                        .font(.title3)
+                        .foregroundStyle(isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                        .frame(width: 28)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(title)
+                        Text(summary).font(.subheadline).foregroundStyle(.secondary)
                     }
-                    Text(summary)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.leading)
+                    Spacer(minLength: 0)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .accessibilityAddTraits(isSelected ? .isSelected : [])
             Toggle(title, isOn: $isOn)
                 .labelsHidden()
                 .toggleStyle(.switch)
-            Image(systemName: "chevron.right")
-                .font(.footnote.bold())
-                .foregroundStyle(.tertiary)
-                .accessibilityHidden(true)
         }
-        .padding(14)
-        .contentShape(.rect)
-        .onTapGesture(perform: open)
-        .card(isSelected: isSelected)
     }
 }
 
@@ -184,15 +279,6 @@ extension Category {
         case .privacy: "Trackers, analytics, and social widgets."
         case .annoyances: "Cookie notices, chat bubbles, and page pop-ups."
         case .adult: "Websites with adult content."
-        }
-    }
-
-    var color: Color {
-        switch self {
-        case .ads: .orange
-        case .privacy: .green
-        case .annoyances: .yellow
-        case .adult: .pink
         }
     }
 }

@@ -37,7 +37,7 @@ struct SourceStatus: Codable, Equatable, Sendable {
 }
 
 actor FilterUpdater {
-    private static let maximumDownloads = 4
+    private static let maximumDownloads = 2
     private static let minimumBytes = 128
     static let checkInterval: TimeInterval = 24 * 60 * 60
 
@@ -115,7 +115,11 @@ actor FilterUpdater {
     }
 
     func cachedData(for source: some DownloadableList) -> Data? {
-        try? Data(contentsOf: fileURL(for: source.id))
+        try? Data(contentsOf: cachedURL(for: source), options: .mappedIfSafe)
+    }
+
+    func cachedURL(for source: some DownloadableList) -> URL {
+        fileURL(for: source.id)
     }
 
     func inputs(for sources: [FilterSource]) -> [FilterInput] {
@@ -137,7 +141,9 @@ actor FilterUpdater {
     private func refresh(_ id: String, from url: URL) async -> Result<UpdateOutcome, FilterUpdateError> {
         do {
             let request = try request(for: id, url: url)
-            let (body, response) = try await ListDownload(limit: maximumBytes).run(request, in: session)
+            let download = ListDownload(limit: maximumBytes)
+            defer { try? FileManager.default.removeItem(at: download.file) }
+            let (body, response) = try await download.run(request, in: session)
             return .success(try store(body, response: response, id: id, request: request))
         } catch {
             let failure = error as? FilterUpdateError ?? .network(error.localizedDescription)
@@ -161,7 +167,7 @@ actor FilterUpdater {
     }
 
     private func store(
-        _ body: Data,
+        _ body: DownloadedList,
         response: HTTPURLResponse,
         id: String,
         request: URLRequest
@@ -173,15 +179,15 @@ actor FilterUpdater {
         if response.statusCode != 304 || !isConditional {
             guard response.statusCode == 200 else { throw FilterUpdateError.badStatus(response.statusCode) }
             try validate(body)
-            if body != (try? Data(contentsOf: fileURL(for: id))) {
-                try persist(body, to: fileURL(for: id))
+            if !FileManager.default.contentsEqual(atPath: body.file.path, andPath: fileURL(for: id).path) {
+                try adopt(body.file, as: fileURL(for: id))
                 status.lastChanged = .now
                 outcome = .updated
             }
             status.url = request.url
             status.etag = response.value(forHTTPHeaderField: "ETag")
             status.lastModified = response.value(forHTTPHeaderField: "Last-Modified")
-            status.byteSize = body.count
+            status.byteSize = body.size
         }
         status.lastChecked = .now
         status.lastError = nil
@@ -190,15 +196,24 @@ actor FilterUpdater {
         return outcome
     }
 
-    private func validate(_ body: Data) throws {
-        let start = String(decoding: body.prefix(1024), as: UTF8.self)
+    private func validate(_ body: DownloadedList) throws {
+        let start = String(decoding: body.start, as: UTF8.self)
             .trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: "\u{FEFF}")))
         guard !start.hasPrefix("<") else { throw FilterUpdateError.notAFilterList }
-        guard body.count >= Self.minimumBytes, !start.isEmpty else { throw FilterUpdateError.tooSmall }
+        guard body.size >= Self.minimumBytes, !start.isEmpty else { throw FilterUpdateError.tooSmall }
     }
 
     private func saveMetadata() throws {
         try persist(JSONEncoder().encode(records), to: metadataURL)
+    }
+
+    private func adopt(_ file: URL, as url: URL) throws {
+        do {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            guard rename(file.path, url.path) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        } catch {
+            throw FilterUpdateError.storage(error.localizedDescription)
+        }
     }
 
     private func persist(_ data: Data, to url: URL) throws {
@@ -211,18 +226,29 @@ actor FilterUpdater {
     }
 }
 
+private struct DownloadedList: Sendable {
+    let file: URL
+    var start = Data()
+    var size = 0
+}
+
 private final class ListDownload: NSObject, URLSessionDataDelegate, @unchecked Sendable {
+    private static let startSize = 1024
+
+    let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).download")
     private let limit: Int
     private let lock = NSLock()
-    private var body = Data()
+    private var body: DownloadedList
+    private var handle: FileHandle?
     private var failure: FilterUpdateError?
-    private var continuation: CheckedContinuation<(Data, HTTPURLResponse), any Error>?
+    private var continuation: CheckedContinuation<(DownloadedList, HTTPURLResponse), any Error>?
 
     init(limit: Int) {
         self.limit = limit
+        body = DownloadedList(file: file)
     }
 
-    func run(_ request: URLRequest, in session: URLSession) async throws -> (Data, HTTPURLResponse) {
+    func run(_ request: URLRequest, in session: URLSession) async throws -> (DownloadedList, HTTPURLResponse) {
         let task = session.dataTask(with: request)
         task.delegate = self
         return try await withTaskCancellationHandler {
@@ -263,22 +289,37 @@ private final class ListDownload: NSObject, URLSessionDataDelegate, @unchecked S
     }
 
     func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
-        let isTooLarge = lock.withLock {
+        let hasFailed = lock.withLock {
             guard failure == nil else { return true }
-            guard body.count + data.count <= limit else {
+            guard body.size + data.count <= limit else {
                 failure = .tooLarge
-                body = Data()
                 return true
             }
-            body.append(data)
-            return false
+            do {
+                try append(data)
+            } catch {
+                failure = .storage(error.localizedDescription)
+            }
+            return failure != nil
         }
-        if isTooLarge { dataTask.cancel() }
+        if hasFailed { dataTask.cancel() }
+    }
+
+    private func append(_ data: Data) throws {
+        if handle == nil {
+            try Data().write(to: file)
+            handle = try FileHandle(forWritingTo: file)
+        }
+        try handle?.write(contentsOf: data)
+        body.start.append(data.prefix(Self.startSize - body.start.count))
+        body.size += data.count
     }
 
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: (any Error)?) {
         let (body, failure, continuation) = lock.withLock {
             defer { self.continuation = nil }
+            try? handle?.close()
+            handle = nil
             return (self.body, self.failure, self.continuation)
         }
         if let error = failure ?? error {

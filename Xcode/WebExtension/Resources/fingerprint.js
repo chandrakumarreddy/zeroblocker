@@ -44,9 +44,12 @@
   };
 
   for (const name of ["toDataURL", "toBlob"]) {
-    wrap(HTMLCanvasElement.prototype, name, (target, canvas, values) =>
-      Reflect.apply(target, canvas instanceof HTMLCanvasElement ? alteredCopy(canvas) : canvas, values),
-    );
+    wrap(HTMLCanvasElement.prototype, name, (target, canvas, values) => {
+      const copy = canvas instanceof HTMLCanvasElement ? alteredCopy(canvas) : canvas;
+      const result = Reflect.apply(target, copy, values);
+      if (copy !== canvas) copy.width = 0;
+      return result;
+    });
   }
 
   wrap(CanvasRenderingContext2D.prototype, "getImageData", (target, context, values) =>

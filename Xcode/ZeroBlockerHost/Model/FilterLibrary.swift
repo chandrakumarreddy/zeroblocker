@@ -8,39 +8,34 @@ struct FilterSummary: Codable, Equatable, Sendable {
     var compiled: Date?
 }
 
-struct RuleFiles: Sendable {
-    var files: [ContentBlocker: Data]
-    var counts: [ContentBlocker: Int]
-    var omitted: [ContentBlocker: Int]
-    var scriptlets: Data
-}
-
 actor FilterLibrary {
-    private struct Cache: Codable {
+    private struct Compiled {
         var summary: FilterSummary
         var compilation: FilterCompilation
     }
 
-    private static let version = 1
-    private static let maximumRules = 50_000
+    private static let version = 3
+    static let maximumRules = 50_000
 
     private let updater: FilterUpdater
-    private let builder: RuleBuilder
-    private let cacheURL: URL
+    let builder: RuleBuilder
+    private let rulesURL: URL
+    private let oldRulesURL: URL
+    private let summaryURL: URL
     private let supportsFrameURL: Bool
-    private var cache: Cache?
-    private var isLoaded = false
+    private var unsaved: Compiled?
 
     init(directory: URL, builder: RuleBuilder, supportsFrameURL: Bool, session: URLSession) {
         updater = FilterUpdater(directory: directory.appendingPathComponent("Lists"), session: session)
         self.builder = builder
         self.supportsFrameURL = supportsFrameURL
-        cacheURL = directory.appendingPathComponent("compiled.plist")
+        rulesURL = directory.appendingPathComponent("compiled.rules")
+        oldRulesURL = directory.appendingPathComponent("compiled.plist")
+        summaryURL = directory.appendingPathComponent("summary.plist")
     }
 
     func summary() -> FilterSummary {
-        load()
-        return cache?.summary ?? FilterSummary()
+        unsaved?.summary ?? saved(FilterSummary.self, at: summaryURL) ?? FilterSummary()
     }
 
     func statuses() async -> [String: SourceStatus] {
@@ -64,49 +59,116 @@ actor FilterLibrary {
     }
 
     func compile(_ sources: [FilterSource]) async throws {
-        load()
         let statuses = await updater.statuses()
         let signature = signature(of: sources, statuses: statuses)
-        guard cache?.summary.signature != signature else { return }
-        let inputs = await updater.inputs(for: sources)
-        let compilation = FilterCompiler(options: FilterOptions(supportsFrameURL: supportsFrameURL)).compile(inputs)
+        guard summary().signature != signature || (try? compilation()) == nil else { return }
+        var inputs: [FilterInput] = []
+        for source in sources {
+            let url = await updater.cachedURL(for: source)
+            guard let data = try? Data(contentsOf: url, options: .alwaysMapped) else { continue }
+            inputs.append(FilterInput(
+                sourceID: source.id, subcategory: source.subcategory, format: source.format, data: data
+            ))
+        }
+        let fresh = FileManager.default.temporaryDirectory.appendingPathComponent("Compiled-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: fresh) }
+        let compilation = try FilterCompiler(options: FilterOptions(supportsFrameURL: supportsFrameURL))
+            .compile(inputs, to: fresh)
         let summary = FilterSummary(
             signature: signature,
-            counts: compilation.rules.mapValues(\.count),
+            counts: compilation.lists.mapValues(\.count),
             sourceCounts: compilation.ruleCounts,
             droppedCounts: compilation.droppedCounts,
             compiled: .now
         )
-        cache = Cache(summary: summary, compilation: compilation)
+        unsaved = Compiled(summary: summary, compilation: compilation)
+        try? FileManager.default.removeItem(at: rulesURL)
+        try? FileManager.default.removeItem(at: oldRulesURL)
+        try FileManager.default.createDirectory(
+            at: rulesURL.deletingLastPathComponent(), withIntermediateDirectories: true
+        )
+        try FileManager.default.moveItem(at: fresh, to: rulesURL)
         let encoder = PropertyListEncoder()
         encoder.outputFormat = .binary
-        try encoder.encode(cache).write(to: cacheURL, options: .atomic)
+        try encoder.encode(summary).write(to: summaryURL, options: .atomic)
+        unsaved = nil
     }
 
-    func files(for preferences: Preferences) throws -> RuleFiles {
-        load()
+    func build(
+        _ sources: [FilterSource]?, for preferences: Preferences, into output: URL
+    ) async throws -> BuiltRules {
+        var problem: String?
+        if let sources = sources ?? lostSources() {
+            do {
+                try await compile(sources)
+            } catch {
+                problem = error.localizedDescription
+            }
+        }
+        var built = try write(preferences, into: SharedStore(directory: output, isShared: false))
+        built.problem = problem
+        return built
+    }
+
+    func write(_ preferences: Preferences, into store: SharedStore) throws -> BuiltRules {
+        let compilation = try self.compilation()
         let included = preferences.activeSubcategories
         let split = FilterCompiler.split(
-            cache?.compilation ?? FilterCompilation(),
+            compilation,
             subcategories: included,
             maximumRules: Self.maximumRules - RuleBuilder.reservedRules
         )
-        var result = RuleFiles(files: [:], counts: [:], omitted: split.omitted, scriptlets: Data())
-        for blocker in ContentBlocker.allCases {
-            let rules = builder.rules(for: blocker, in: preferences, lists: split.rules[blocker] ?? [])
-            result.files[blocker] = try RuleBuilder.encoded(rules)
-            result.counts[blocker] = rules.count
+        var built = BuiltRules(summary: summary(), counts: [:], omitted: split.omitted, digests: [:])
+        try split.data.withUnsafeBytes { bytes in
+            for blocker in ContentBlocker.allCases {
+                let ends = builder.ends(for: blocker, in: preferences)
+                let list = split.lists[blocker] ?? []
+                let writer = try ByteWriter(store.url(for: blocker))
+                var separator = Array("[".utf8)
+                func append(_ rules: [SafariRule]) throws {
+                    for rule in rules {
+                        try writer.append(separator + Array(json: rule))
+                        separator = [44]
+                    }
+                }
+                try append(ends.head)
+                for entry in list {
+                    try writer.append(separator)
+                    try writer.append(UnsafeRawBufferPointer(rebasing: bytes[entry.range]))
+                    separator = [44]
+                }
+                try append(ends.tail)
+                try writer.append([93])
+                built.digests[blocker] = try writer.finish()
+                built.counts[blocker] = ends.head.count + list.count + ends.tail.count
+            }
+            let sources = Set(FilterSource.catalogue.filter { included.contains($0.subcategory) }.map(\.id))
+            let writer = try ByteWriter(store.scriptletsURL)
+            for (id, lines) in compilation.scriptletLists where sources.contains(id) {
+                for line in lines { try writer.append(UnsafeRawBufferPointer(rebasing: bytes[line.range])) }
+            }
+            _ = try writer.finish()
         }
-        let sources = Set(FilterSource.catalogue.filter { included.contains($0.subcategory) }.map(\.id))
-        let scriptlets = (cache?.compilation.scriptlets ?? []).filter { sources.contains($0.sourceID) }
-        result.scriptlets = try JSONEncoder().encode(scriptlets)
-        return result
+        return built
     }
 
-    private func load() {
-        guard !isLoaded else { return }
-        isLoaded = true
-        cache = (try? Data(contentsOf: cacheURL)).flatMap { try? PropertyListDecoder().decode(Cache.self, from: $0) }
+    func compilation() throws -> FilterCompilation {
+        if let unsaved { return unsaved.compilation }
+        let summary = summary()
+        guard summary.compiled != nil else { return FilterCompilation() }
+        guard summary.signature.hasPrefix("\(Self.version)|"), let compilation = FilterCompilation(contentsOf: rulesURL)
+        else { throw CocoaError(.fileReadCorruptFile) }
+        return compilation
+    }
+
+    private func lostSources() -> [FilterSource]? {
+        guard (try? compilation()) == nil else { return nil }
+        let ids = Set(summary().signature.split(separator: "|").compactMap { $0.split(separator: ":").first.map(String.init) })
+        return FilterSource.catalogue.filter { ids.contains($0.id) }
+    }
+
+    private func saved<Value: Decodable>(_ type: Value.Type, at url: URL) -> Value? {
+        (try? Data(contentsOf: url)).flatMap { try? PropertyListDecoder().decode(type, from: $0) }
     }
 
     private func signature(of sources: [FilterSource], statuses: [String: SourceStatus]) -> String {

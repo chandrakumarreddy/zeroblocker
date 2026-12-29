@@ -2,7 +2,7 @@ import Foundation
 
 struct Preferences: Codable, Equatable, Sendable {
     var isProtectionOn = true
-    var categories: Set<Category> = [.ads, .privacy, .annoyances]
+    var categories = Set(Category.allCases)
     var subcategories = Set(Subcategory.allCases)
     var customRules: [CustomRule] = []
     var whitelist: [String] = []
@@ -12,6 +12,7 @@ struct Preferences: Codable, Equatable, Sendable {
     var youTubeAds: Bool?
     var xAds: Bool?
     var customRulesOn: Bool?
+    var hasAdultDefault: Bool? = true
 
     var activeSubcategories: Set<Subcategory> {
         guard isProtectionOn else { return [] }
@@ -31,6 +32,13 @@ struct Preferences: Codable, Equatable, Sendable {
     var blocksXAds: Bool {
         get { xAds ?? true }
         set { xAds = newValue }
+    }
+
+    mutating func turnOnAdultBlockingOnce() {
+        guard hasAdultDefault == nil else { return }
+        categories.insert(.adult)
+        subcategories.insert(.adult)
+        hasAdultDefault = true
     }
 
     func isWhitelisted(_ host: String) -> Bool {

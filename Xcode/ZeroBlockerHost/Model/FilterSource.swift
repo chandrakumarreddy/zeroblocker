@@ -261,6 +261,12 @@ extension FilterSource {
 
     private static let adult: [FilterSource] = [
         FilterSource(
+            "oisd-nsfw-small", "OISD NSFW Small", .adult,
+            homepage: "https://oisd.nl/",
+            download: "https://nsfw-small.oisd.nl/",
+            license: "GPL-3.0"
+        ),
+        FilterSource(
             "tiuxo-porn", "tiuxo porn hosts", .adult,
             homepage: "https://github.com/tiuxo/hosts",
             download: "https://raw.githubusercontent.com/tiuxo/hosts/master/porn",

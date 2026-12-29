@@ -27,7 +27,8 @@ Safari extensions share a budget of 50,000 rules each, so a list that mostly rep
 | `annoyances-newsletters` | EasyList Newsletter Notices | |
 | `annoyances-notifications` | EasyList Notifications | |
 | `annoyances` | AdGuard Other Annoyances | |
-| `adult` | tiuxo porn hosts | 369 hosts, so coverage is limited. Most larger lists exceed 50,000 rules. |
+| `adult` | OISD NSFW Small | About 18,000 of the most visited adult sites. Larger lists exceed 50,000 rules. |
+| `adult` | tiuxo porn hosts | 369 hosts. |
 
 ## In-app filter (iOS)
 

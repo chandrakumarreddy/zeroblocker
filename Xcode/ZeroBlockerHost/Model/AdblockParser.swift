@@ -135,6 +135,11 @@ enum AdblockParser {
         return line.first == 35 ? .ignored : network(line)
     }
 
+    static func selector(in line: Bytes) -> Bytes {
+        guard let (index, length, _) = marker(in: line) else { return line }
+        return line[(index + length)...].trimmed
+    }
+
     static func signature(_ line: Bytes, removing: String? = nil) -> String {
         guard let (pattern, options) = optionSplit(line) else { return line.text }
         let names = split(options, on: 44).map { $0.trimmed.text }.filter { $0 != removing }.sorted()

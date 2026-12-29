@@ -29,9 +29,11 @@ function runScriptlets(entries) {
   };
 
   const trap = (chain, handler) => {
+    const installed = new WeakMap();
     const install = (owner, names) => {
       const [name, ...rest] = names;
       const descriptor = Object.getOwnPropertyDescriptor(owner, name);
+      if (descriptor?.get && installed.get(descriptor.get) === names.length) return;
       if (descriptor && !descriptor.configurable) {
         if (rest.length > 0 && isObject(owner[name])) install(owner[name], rest);
         return;
@@ -43,10 +45,12 @@ function runScriptlets(entries) {
         else current = value;
       };
       if (rest.length === 0) {
+        const get = () => handler.get(read);
+        installed.set(get, names.length);
         Object.defineProperty(owner, name, {
           configurable: true,
           enumerable: descriptor?.enumerable ?? true,
-          get: () => handler.get(read),
+          get,
           set: (value) => handler.set(value, write),
         });
         return;
@@ -55,6 +59,7 @@ function runScriptlets(entries) {
         install(owner[name], rest);
         if (descriptor?.get) return;
       }
+      installed.set(read, names.length);
       Object.defineProperty(owner, name, {
         configurable: true,
         enumerable: descriptor?.enumerable ?? true,

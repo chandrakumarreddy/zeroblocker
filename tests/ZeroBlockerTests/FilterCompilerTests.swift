@@ -28,6 +28,21 @@ final class FilterCompilerTests: XCTestCase {
         RuleRequest(url: url, pageDomain: page, resourceType: type, loadType: load, method: method)
     }
 
+    func testStreamedJSONMatchesTheSystemEncoder() throws {
+        let text = String(String.UnicodeScalarView((0..<128).compactMap(Unicode.Scalar.init))) + "é/\u{2028}😀"
+        let full = SafariRule(
+            trigger: .init(
+                urlFilter: text, isCaseSensitive: true, loadType: ["third-party"], resourceType: ["script", text],
+                ifDomain: ["*a.test", "b.test"], unlessDomain: [], ifFrameURL: [text], unlessFrameURL: ["x"],
+                requestMethod: "get"
+            ),
+            action: .init(type: "css-display-none", selector: text)
+        )
+        for rule in [full, SafariRule(trigger: .init(urlFilter: "x"), action: .init(type: "block"))] {
+            XCTAssertEqual(Data("[".utf8) + Array(json: rule) + Data("]".utf8), try RuleBuilder.encoded([rule]))
+        }
+    }
+
     func testPatternAnchorsAndSeparators() throws {
         let matcher = try matcher("||ads.test/x^\n|https://start.test/\n/end.gif|\n/a/*/banner^\n||bücher.test/x")
         let blocked = [
@@ -430,5 +445,41 @@ private struct NaiveFilter {
             return isSeparator && match(rest, url.dropFirst(), isEnd: isEnd)
         }
         return first == character && match(rest, url.dropFirst(), isEnd: isEnd)
+    }
+}
+
+private func decoded(_ entries: [RuleEntry], in data: Data) -> [SafariRule] {
+    data.withUnsafeBytes { bytes in
+        entries.map { try! JSONDecoder().decode(SafariRule.self, from: Data(bytes[$0.range])) }
+    }
+}
+
+extension FilterCompilation {
+    var rules: [Subcategory: [SafariRule]] { lists.mapValues { decoded($0, in: data) } }
+    var exceptions: [Subcategory: [SafariRule]] { exceptionLists.mapValues { decoded($0, in: data) } }
+}
+
+extension FilterSplit {
+    var rules: [ContentBlocker: [SafariRule]] { lists.mapValues { decoded($0, in: data) } }
+}
+
+struct RuleFiles: Sendable {
+    var files: [ContentBlocker: Data] = [:]
+    var counts: [ContentBlocker: Int] = [:]
+}
+
+extension FilterLibrary {
+    func files(for preferences: Preferences) throws -> RuleFiles {
+        let split = FilterCompiler.split(
+            try compilation(), subcategories: preferences.activeSubcategories,
+            maximumRules: Self.maximumRules - RuleBuilder.reservedRules
+        )
+        var result = RuleFiles()
+        for blocker in ContentBlocker.allCases {
+            let rules = builder.rules(for: blocker, in: preferences, lists: split.rules[blocker] ?? [])
+            result.files[blocker] = try RuleBuilder.encoded(rules)
+            result.counts[blocker] = rules.count
+        }
+        return result
     }
 }
