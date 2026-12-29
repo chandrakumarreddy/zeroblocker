@@ -84,6 +84,13 @@ targets:
       - package: Sparkle
         platforms: [macOS]
       - sdk: SafariServices.framework
+      - target: RuleWorker
+        platforms: [macOS]
+        embed: true
+        codeSign: true
+        copy:
+          destination: wrapper
+          subpath: Contents/Helpers
       - target: ContentBlockerAds_${platform}
       - target: ContentBlockerPrivacyA_${platform}
       - target: ContentBlockerPrivacyB_${platform}
@@ -96,6 +103,20 @@ targets:
         path: ../scripts/trim-sparkle.sh
         basedOnDependencyAnalysis: false
     scheme: {}
+  RuleWorker:
+    type: tool
+    platform: macOS
+    sources:
+      - path: RuleWorker
+      - path: ZeroBlockerHost/Model
+      - path: Shared/SharedFolder.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).rule-worker
+        CODE_SIGN_ENTITLEMENTS: RuleWorker/macOS.entitlements
+        CODE_SIGN_INJECT_BASE_ENTITLEMENTS: NO
+        ENABLE_HARDENED_RUNTIME: YES
+        SKIP_INSTALL: YES
   ZeroBlockerTests:
     type: bundle.unit-test
     platform: macOS
@@ -148,7 +169,7 @@ targets:
       - path: WebExtension
       - path: Shared/SharedFolder.swift
       - path: ZeroBlockerHost/Model
-        excludes: [AdblockParser.swift, AdvancedListContent.swift, FilterCompiler.swift, FilterLibrary.swift, FilterUpdater.swift, RuleCheck.swift, RuleMatcher.swift, RuleVerifier.swift]
+        excludes: [AdblockParser.swift, AdvancedListContent.swift, FilterCompiler.swift, FilterLibrary.swift, FilterUpdater.swift, RuleBuild.swift, RuleCheck.swift, RuleMatcher.swift, RuleVerifier.swift]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).web-extension

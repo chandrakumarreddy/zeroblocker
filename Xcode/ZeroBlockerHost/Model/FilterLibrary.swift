@@ -16,37 +16,31 @@ struct RuleFiles: Sendable {
 }
 
 actor FilterLibrary {
-    private struct Cache: Codable {
+    private struct Compiled {
         var summary: FilterSummary
         var compilation: FilterCompilation
     }
 
-    private struct SavedSummary: Decodable {
-        var summary: FilterSummary
-    }
-
-    private static let version = 1
+    private static let version = 2
     private static let maximumRules = 50_000
 
     private let updater: FilterUpdater
     private let builder: RuleBuilder
-    private let cacheURL: URL
+    private let rulesURL: URL
+    private let summaryURL: URL
     private let supportsFrameURL: Bool
-    private var unsaved: FilterCompilation?
-    private var loadedSummary: FilterSummary?
+    private var unsaved: Compiled?
 
     init(directory: URL, builder: RuleBuilder, supportsFrameURL: Bool, session: URLSession) {
         updater = FilterUpdater(directory: directory.appendingPathComponent("Lists"), session: session)
         self.builder = builder
         self.supportsFrameURL = supportsFrameURL
-        cacheURL = directory.appendingPathComponent("compiled.plist")
+        rulesURL = directory.appendingPathComponent("compiled.plist")
+        summaryURL = directory.appendingPathComponent("summary.plist")
     }
 
     func summary() -> FilterSummary {
-        if let loadedSummary { return loadedSummary }
-        let summary = saved(SavedSummary.self)?.summary ?? FilterSummary()
-        loadedSummary = summary
-        return summary
+        unsaved?.summary ?? saved(FilterSummary.self, at: summaryURL) ?? FilterSummary()
     }
 
     func statuses() async -> [String: SourceStatus] {
@@ -82,12 +76,38 @@ actor FilterLibrary {
             droppedCounts: compilation.droppedCounts,
             compiled: .now
         )
-        loadedSummary = summary
-        unsaved = compilation
+        unsaved = Compiled(summary: summary, compilation: compilation)
         let encoder = PropertyListEncoder()
         encoder.outputFormat = .binary
-        try encoder.encode(Cache(summary: summary, compilation: compilation)).write(to: cacheURL, options: .atomic)
+        try encoder.encode(compilation).write(to: rulesURL, options: .atomic)
+        try encoder.encode(summary).write(to: summaryURL, options: .atomic)
         unsaved = nil
+    }
+
+    func build(
+        _ sources: [FilterSource]?, for preferences: Preferences, into output: URL
+    ) async throws -> BuiltRules {
+        var problem: String?
+        if let sources {
+            do {
+                try await compile(sources)
+            } catch {
+                problem = error.localizedDescription
+            }
+        }
+        let result = try files(for: preferences)
+        let store = SharedStore(directory: output, isShared: false)
+        try store.save(scriptlets: result.scriptlets)
+        for (blocker, data) in result.files {
+            try store.save(data, for: blocker)
+        }
+        return BuiltRules(
+            summary: summary(),
+            counts: result.counts,
+            omitted: result.omitted,
+            digests: result.files.mapValues(\.digest),
+            problem: problem
+        )
     }
 
     func files(for preferences: Preferences) throws -> RuleFiles {
@@ -111,17 +131,17 @@ actor FilterLibrary {
     }
 
     private func compilation() throws -> FilterCompilation {
-        if let unsaved { return unsaved }
+        if let unsaved { return unsaved.compilation }
         guard summary().compiled != nil else { return FilterCompilation() }
-        guard let cache = saved(Cache.self) else {
-            loadedSummary = nil
+        guard let compilation = saved(FilterCompilation.self, at: rulesURL) else {
+            try? FileManager.default.removeItem(at: summaryURL)
             throw CocoaError(.fileReadCorruptFile)
         }
-        return cache.compilation
+        return compilation
     }
 
-    private func saved<Value: Decodable>(_ type: Value.Type) -> Value? {
-        (try? Data(contentsOf: cacheURL)).flatMap { try? PropertyListDecoder().decode(type, from: $0) }
+    private func saved<Value: Decodable>(_ type: Value.Type, at url: URL) -> Value? {
+        (try? Data(contentsOf: url)).flatMap { try? PropertyListDecoder().decode(type, from: $0) }
     }
 
     private func signature(of sources: [FilterSource], statuses: [String: SourceStatus]) -> String {

@@ -1,4 +1,3 @@
-import CryptoKit
 import Observation
 @preconcurrency import SafariServices
 
@@ -50,24 +49,27 @@ final class AppModel {
 
     @ObservationIgnored private let store = SharedStore()
     @ObservationIgnored private let library: FilterLibrary
+    @ObservationIgnored private let starter: URL
+    @ObservationIgnored private let supportsFrameURL = ProcessInfo.processInfo.isOperatingSystemAtLeast(
+        .init(majorVersion: 26, minorVersion: 0, patchVersion: 0)
+    )
     @ObservationIgnored private var applying: Task<Void, Never>?
     @ObservationIgnored private var lastCheck = Date.now
 
     init() {
         guard let url = Bundle.main.url(forResource: "starter", withExtension: "json"),
-              let starter = try? Data(contentsOf: url),
-              let builder = try? RuleBuilder(starter: starter)
+              let data = try? Data(contentsOf: url),
+              let builder = try? RuleBuilder(starter: data)
         else {
             fatalError("starter.json is missing or invalid")
         }
         self.builder = builder
+        self.starter = url
         isShared = store.isShared
         library = FilterLibrary(
             directory: store.directory,
             builder: builder,
-            supportsFrameURL: ProcessInfo.processInfo.isOperatingSystemAtLeast(.init(
-                majorVersion: 26, minorVersion: 0, patchVersion: 0
-            )),
+            supportsFrameURL: supportsFrameURL,
             session: FilterUpdater.makeSession()
         )
         var isIntact = true
@@ -126,7 +128,7 @@ final class AppModel {
             else {
                 continue
             }
-            Task { await reloadSafari(blocker, with: data) }
+            Task { await reloadSafari(blocker, digest: data.digest) }
         }
     }
 
@@ -150,10 +152,6 @@ final class AppModel {
 
     var nextCheck: Date { lastCheck.addingTimeInterval(FilterUpdater.checkInterval) }
 
-    func files(for preferences: Preferences) async throws -> RuleFiles {
-        try await library.files(for: preferences)
-    }
-
     func data(for source: InAppSource) async throws -> Data {
         try await library.data(for: source)
     }
@@ -170,38 +168,39 @@ final class AppModel {
             summary = await library.summary()
             hasCounts = true
             statuses = await library.statuses()
-            if summary.compiled == nil { await load() }
+            if summary.compiled == nil { await load(nil) }
             let sources = sources(for: preferences)
             if downloads {
                 activity = .downloading
                 failures = await library.update(sources, force: force)
                 lastCheck = .now
             }
-            activity = .preparing
-            do {
-                try await library.compile(sources)
-            } catch {
-                message = "The filter lists could not be prepared. \(error.localizedDescription)"
-            }
-            summary = await library.summary()
+            await load(sources)
             statuses = await library.statuses()
-            await load()
-            malloc_zone_pressure_relief(nil, 0)
         }
     }
 
-    private func load() async {
-        activity = .loading
+    private func load(_ sources: [FilterSource]?) async {
+        activity = .preparing
         let wanted = preferences
+        let output = FileManager.default.temporaryDirectory.appendingPathComponent("Rules-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: output) }
         do {
-            let result = try await library.files(for: wanted)
+            try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
+            let built = try await build(sources, for: wanted, into: output)
+            summary = built.summary
+            if let problem = built.problem {
+                message = "The filter lists could not be prepared. \(problem)"
+            }
             guard wanted == preferences else { return }
-            blockerCounts = result.counts
-            omitted = result.omitted
-            try store.save(scriptlets: result.scriptlets)
+            activity = .loading
+            blockerCounts = built.counts
+            omitted = built.omitted
+            let fresh = SharedStore(directory: output, isShared: false)
+            try store.adoptScriptlets(from: fresh)
             for blocker in ContentBlocker.allCases {
-                guard let data = result.files[blocker] else { continue }
-                await reload(blocker, with: data)
+                guard let digest = built.digests[blocker] else { continue }
+                await reload(blocker, from: fresh, digest: digest)
                 guard wanted == preferences else { return }
             }
         } catch {
@@ -209,13 +208,30 @@ final class AppModel {
         }
     }
 
-    private func reload(_ blocker: ContentBlocker, with data: Data) async {
-        let digest = SHA256.hash(data: data).description
-        guard UserDefaults.standard.string(forKey: loadedKey(blocker)) != digest || store.rules(for: blocker) != data
+    private func build(
+        _ sources: [FilterSource]?, for preferences: Preferences, into output: URL
+    ) async throws -> BuiltRules {
+        #if os(macOS)
+        try await RuleWorker.run(RuleBuildRequest(
+            directory: store.directory,
+            output: output,
+            starter: starter,
+            supportsFrameURL: supportsFrameURL,
+            sources: sources?.map(\.id),
+            preferences: preferences
+        ))
+        #else
+        try await library.build(sources, for: preferences, into: output)
+        #endif
+    }
+
+    private func reload(_ blocker: ContentBlocker, from fresh: SharedStore, digest: String) async {
+        guard UserDefaults.standard.string(forKey: loadedKey(blocker)) != digest
+            || store.rules(for: blocker)?.digest != digest
         else { return }
         do {
-            try store.save(data, for: blocker)
-            await reloadSafari(blocker, with: data)
+            try store.adopt(blocker, from: fresh)
+            await reloadSafari(blocker, digest: digest)
         } catch {
             message = "The \(blocker.name) rules could not be saved. \(error.localizedDescription)"
         }
@@ -223,7 +239,7 @@ final class AppModel {
 
     private func loadedKey(_ blocker: ContentBlocker) -> String { "loaded.\(blocker.rawValue)" }
 
-    private func reloadSafari(_ blocker: ContentBlocker, with data: Data) async {
+    private func reloadSafari(_ blocker: ContentBlocker, digest: String) async {
         let key = loadedKey(blocker)
         UserDefaults.standard.removeObject(forKey: key)
         do {
@@ -233,7 +249,7 @@ final class AppModel {
                 guard await isEnabled(blocker) else { return }
                 throw error
             }
-            UserDefaults.standard.set(SHA256.hash(data: data).description, forKey: key)
+            UserDefaults.standard.set(digest, forKey: key)
             lastUpdate = .now
             UserDefaults.standard.set(lastUpdate, forKey: "lastUpdate")
         } catch {

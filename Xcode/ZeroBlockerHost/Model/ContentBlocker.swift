@@ -1,7 +1,7 @@
 import Foundation
 import SafariServices
 
-enum ContentBlocker: String, CaseIterable, Identifiable, Sendable {
+enum ContentBlocker: String, CaseIterable, Codable, Identifiable, Sendable {
     case ads
     case privacyA = "privacy-a"
     case privacyB = "privacy-b"

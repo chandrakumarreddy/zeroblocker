@@ -179,6 +179,24 @@ final class FilterUpdaterTests: XCTestCase {
         XCTAssertEqual(rebuilt.files, first.files)
     }
 
+    func testBuiltRulesAreWrittenAsTheFilesSafariLoads() async throws {
+        StubProtocol.reply(body: Self.list)
+        let library = try makeLibrary()
+        _ = await library.update([source], force: true)
+        let output = directory.appendingPathComponent("output")
+        let built = try await library.build([source], for: Preferences(), into: output)
+        let expected = try await library.files(for: Preferences())
+        let store = SharedStore(directory: directory.appendingPathComponent("shared"), isShared: true)
+        let fresh = SharedStore(directory: output, isShared: false)
+        XCTAssertNil(built.problem)
+        XCTAssertNotNil(built.summary.compiled)
+        for blocker in ContentBlocker.allCases {
+            try store.adopt(blocker, from: fresh)
+            XCTAssertEqual(store.rules(for: blocker), expected.files[blocker])
+            XCTAssertEqual(built.digests[blocker], expected.files[blocker]?.digest)
+        }
+    }
+
     private func makeLibrary() throws -> FilterLibrary {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [StubProtocol.self]
