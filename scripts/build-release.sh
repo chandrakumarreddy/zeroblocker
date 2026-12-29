@@ -10,8 +10,10 @@ usage() {
 usage: build-release.sh (--signed | --adhoc) [--skip-core]
        build-release.sh --notes
 
---signed     Developer ID signed and notarized. Needs DEVELOPMENT_TEAM, NOTARY_KEY_PATH,
-             NOTARY_KEY_ID, NOTARY_ISSUER_ID, and a Developer ID Application identity.
+--signed     Developer ID signed and notarized. Needs DEVELOPMENT_TEAM, a Developer ID
+             Application identity, SPARKLE_PUBLIC_KEY in Xcode/Config, and either
+             NOTARY_PROFILE (a notarytool keychain profile) or NOTARY_KEY_PATH,
+             NOTARY_KEY_ID, and NOTARY_ISSUER_ID.
 --adhoc      No Apple account needed. The disk image name ends in -unsigned.
 --skip-core  Use the SafariCore package and WebAssembly module that are already built.
 --notes      Print the changelog section for VERSION and exit.
@@ -53,19 +55,41 @@ if [ "$MODE" = notes ]; then
 fi
 [ -n "$MODE" ] || usage
 
+config_value() {
+  { cat Xcode/Config/App.xcconfig Xcode/Config/Local.xcconfig 2> /dev/null || true; } |
+    sed -nE "s/^$1[[:space:]]*=[[:space:]]*//p" | tail -n 1
+}
+
+IDENTITY="Developer ID Application"
 if [ "$MODE" = signed ]; then
-  for name in DEVELOPMENT_TEAM NOTARY_KEY_PATH NOTARY_KEY_ID NOTARY_ISSUER_ID; do
+  REQUIRED=(DEVELOPMENT_TEAM)
+  [ -n "${NOTARY_PROFILE:-}" ] || REQUIRED+=(NOTARY_KEY_PATH NOTARY_KEY_ID NOTARY_ISSUER_ID)
+  for name in "${REQUIRED[@]}"; do
     if [ -z "${!name:-}" ]; then
       echo "$name is not set" >&2
       exit 1
     fi
   done
+  if [ -n "${NOTARY_PROFILE:-}" ]; then
+    NOTARY_CREDENTIALS=(--keychain-profile "$NOTARY_PROFILE")
+  else
+    NOTARY_CREDENTIALS=(--key "$NOTARY_KEY_PATH" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER_ID")
+  fi
+  SPARKLE_KEY="$(config_value SPARKLE_PUBLIC_KEY)"
+  if [ -z "$SPARKLE_KEY" ]; then
+    echo "SPARKLE_PUBLIC_KEY is not set, so the app could never install an update" >&2
+    exit 1
+  fi
+  IDENTITIES="$(security find-identity -v -p codesigning)"
+  if ! grep -Eq "\"$IDENTITY: .*\($DEVELOPMENT_TEAM\)\"" <<< "$IDENTITIES"; then
+    echo "the keychain has no valid $IDENTITY certificate for team $DEVELOPMENT_TEAM" >&2
+    exit 1
+  fi
 fi
 
 BUILD_NUMBER="${BUILD_NUMBER:-1}"
 BUNDLE_ID="$(sed -n 's/^APP_BUNDLE_ID = //p' Xcode/Config/App.xcconfig)"
 GROUP_ID="group.$BUNDLE_ID"
-IDENTITY="Developer ID Application"
 DERIVED="$ROOT/.build/DerivedData"
 OUT="$ROOT/build/release"
 WORK="$(mktemp -d)"
@@ -97,31 +121,46 @@ xcode() {
 
 notarize() {
   local result status id
-  local credentials=(--key "$NOTARY_KEY_PATH" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER_ID")
-  result="$(xcrun notarytool submit "$1" "${credentials[@]}" --wait --timeout 45m --output-format json)"
+  result="$(xcrun notarytool submit "$1" "${NOTARY_CREDENTIALS[@]}" --wait --timeout 45m --output-format json)"
   status="$(plutil -extract status raw -o - - <<< "$result")"
   if [ "$status" != Accepted ]; then
     id="$(plutil -extract id raw -o - - <<< "$result")"
     echo "notarization of $(basename "$1") ended with status $status" >&2
-    xcrun notarytool log "$id" "${credentials[@]}" >&2 || true
+    xcrun notarytool log "$id" "${NOTARY_CREDENTIALS[@]}" >&2 || true
     return 1
   fi
+}
+
+team_entitlements() {
+  local source copy kind
+  for source in Xcode/*/macOS.entitlements; do
+    copy="$WORK/entitlements/$(basename "$(dirname "$source")")/macOS.entitlements"
+    mkdir -p "$(dirname "$copy")"
+    cp "$source" "$copy"
+    for kind in read-only read-write; do
+      /usr/libexec/PlistBuddy -c "Delete :com.apple.security.temporary-exception.files.home-relative-path.$kind" \
+        "$copy" > /dev/null 2>&1 || true
+    done
+  done
 }
 
 build_macos() {
   local app="$WORK/export/ZeroBlocker.app"
   if [ "$MODE" = signed ]; then
+    team_entitlements
     xcode -scheme ZeroBlockerHost_macOS -destination 'generic/platform=macOS' \
       -archivePath "$WORK/app.xcarchive" "DEVELOPMENT_TEAM=$DEVELOPMENT_TEAM" \
-      CODE_SIGN_STYLE=Manual "CODE_SIGN_IDENTITY=$IDENTITY" archive
+      CODE_SIGN_STYLE=Manual "CODE_SIGN_IDENTITY=$IDENTITY" \
+      "MACOS_ENTITLEMENTS_ROOT=$WORK/entitlements" archive
     cp Xcode/ExportOptions.plist "$WORK/ExportOptions.plist"
     plutil -insert teamID -string "$DEVELOPMENT_TEAM" "$WORK/ExportOptions.plist"
     xcodebuild -quiet -exportArchive -archivePath "$WORK/app.xcarchive" \
       -exportOptionsPlist "$WORK/ExportOptions.plist" -exportPath "$WORK/export"
-    if [ -z "$(plutil -extract SUPublicEDKey raw -o - "$app/Contents/Info.plist")" ]; then
-      echo "SPARKLE_PUBLIC_KEY is not set, so the app could never install an update" >&2
+    if [ "$(plutil -extract SUPublicEDKey raw -o - "$app/Contents/Info.plist")" != "$SPARKLE_KEY" ]; then
+      echo "the app's SUPublicEDKey differs from SPARKLE_PUBLIC_KEY" >&2
       return 1
     fi
+    ./scripts/check-signing.sh "$app" "$DEVELOPMENT_TEAM"
   else
     xcode -scheme ZeroBlockerHost_macOS -destination 'generic/platform=macOS' \
       -archivePath "$WORK/app.xcarchive" DEVELOPMENT_TEAM= CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- \

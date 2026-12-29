@@ -35,7 +35,7 @@ targetTemplates:
       base:
         PRODUCT_NAME: ${target_name}
         CODE_SIGN_ENTITLEMENTS: ${target_name}/iOS.entitlements
-        "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": ${target_name}/macOS.entitlements
+        "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": $(MACOS_ENTITLEMENTS_ROOT)/${target_name}/macOS.entitlements
         ENABLE_HARDENED_RUNTIME: YES
     dependencies:
       - sdk: SafariServices.framework
@@ -67,7 +67,7 @@ targets:
         PRODUCT_NAME: ZeroBlocker
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)
         CODE_SIGN_ENTITLEMENTS: ZeroBlockerHost/iOS.entitlements
-        "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": ZeroBlockerHost/macOS.entitlements
+        "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": $(MACOS_ENTITLEMENTS_ROOT)/ZeroBlockerHost/macOS.entitlements
         ENABLE_HARDENED_RUNTIME: YES
         INFOPLIST_FILE: ZeroBlockerHost/Info.plist
         GENERATE_INFOPLIST_FILE: YES
