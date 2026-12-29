@@ -22,11 +22,11 @@ You need Xcode (27 is used in development), Blood 0.0.25, and XcodeGen
    start with "ZeroBlocker":
    - ZeroBlocker (web extension)
    - ZeroBlocker Ads
-   - ZeroBlocker Trackers
-   - ZeroBlocker Analytics and Social
-   - ZeroBlocker Extra Trackers
-   - ZeroBlocker Cookie Notices and Annoyances
-   - ZeroBlocker Adult Sites
+   - ZeroBlocker Privacy (trackers and cryptominers)
+   - ZeroBlocker Social (analytics, social widgets and fingerprinting)
+   - ZeroBlocker Extra (more tracker rules)
+   - ZeroBlocker Cookie (cookie notices and other annoyances)
+   - ZeroBlocker Adult (adult sites)
 
 Without a signing team the build is ad-hoc signed, and Safari hides its extensions.
 To show them, turn on "Show features for web developers" in Safari's Advanced

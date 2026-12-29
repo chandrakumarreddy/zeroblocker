@@ -18,11 +18,11 @@ all seven entries that start with "ZeroBlocker". Before iOS 18, Safari is direct
 
 - ZeroBlocker (web extension)
 - ZeroBlocker Ads
-- ZeroBlocker Trackers
-- ZeroBlocker Analytics and Social
-- ZeroBlocker Extra Trackers
-- ZeroBlocker Cookie Notices and Annoyances
-- ZeroBlocker Adult Sites
+- ZeroBlocker Privacy (trackers and cryptominers)
+- ZeroBlocker Social (analytics, social widgets and fingerprinting)
+- ZeroBlocker Extra (more tracker rules)
+- ZeroBlocker Cookie (cookie notices and other annoyances)
+- ZeroBlocker Adult (adult sites)
 
 ## A. Build with a free Apple ID
 
