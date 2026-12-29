@@ -8,23 +8,61 @@ struct Preferences: Codable, Equatable, Sendable {
     var whitelist: [String] = []
     var regions: Set<String>?
     var advancedLists: [AdvancedList]?
+    var adsAllowed: [String]?
+    var youTubeAds: Bool?
+    var xAds: Bool?
+    var customRulesOn: Bool?
 
     var activeSubcategories: Set<Subcategory> {
         guard isProtectionOn else { return [] }
         return subcategories.filter { categories.contains($0.blocker.category) }
     }
 
+    var blocksYouTubeAds: Bool {
+        get { youTubeAds ?? subcategories.contains(.videoAds) }
+        set { youTubeAds = newValue }
+    }
+
+    var usesCustomRules: Bool {
+        get { customRulesOn ?? true }
+        set { customRulesOn = newValue }
+    }
+
+    var blocksXAds: Bool {
+        get { xAds ?? true }
+        set { xAds = newValue }
+    }
+
     func isWhitelisted(_ host: String) -> Bool {
         whitelist.contains { Domain.host(host, isWithin: $0) }
     }
 
-    mutating func setWhitelisted(_ isWhitelisted: Bool, host: String) {
-        guard self.isWhitelisted(host) != isWhitelisted else { return }
-        if isWhitelisted {
-            whitelist.append(host)
-        } else {
-            whitelist.removeAll { Domain.host(host, isWithin: $0) }
+    func allowsAds(on host: String) -> Bool {
+        (whitelist + (adsAllowed ?? [])).contains { Domain.host(host, isWithin: $0) }
+    }
+
+    func whitelist(for blocker: ContentBlocker) -> [String] {
+        guard blocker == .ads else { return whitelist }
+        return whitelist + (adsAllowed ?? []).filter { !whitelist.contains($0) }
+    }
+
+    mutating func setWhitelisted(_ isWhitelisted: Bool, host: String, keepsTrackers: Bool = false) {
+        let isFull = isWhitelisted && !keepsTrackers
+        let isAdsOnly = isWhitelisted && keepsTrackers
+        if self.isWhitelisted(host) != isFull {
+            if isFull {
+                whitelist.append(host)
+            } else {
+                whitelist.removeAll { Domain.host(host, isWithin: $0) }
+            }
         }
+        var allowed = adsAllowed ?? []
+        if isAdsOnly {
+            if !allowed.contains(where: { Domain.host(host, isWithin: $0) }) { allowed.append(host) }
+        } else {
+            allowed.removeAll { Domain.host(host, isWithin: $0) }
+        }
+        adsAllowed = allowed.isEmpty ? nil : allowed
     }
 }
 

@@ -48,12 +48,13 @@ struct RuleBuilder: Sendable {
             rules += lists
         }
         if blocker == .ads {
-            rules += preferences.customRules.map(Self.rule)
+            if preferences.usesCustomRules { rules += preferences.customRules.map(Self.rule) }
         }
         guard !rules.isEmpty else { return [Self.placeholder] }
-        if !preferences.whitelist.isEmpty {
+        let whitelist = preferences.whitelist(for: blocker)
+        if !whitelist.isEmpty {
             rules.append(SafariRule(
-                trigger: .init(urlFilter: ".*", ifDomain: preferences.whitelist.map { "*\($0)" }),
+                trigger: .init(urlFilter: ".*", ifDomain: whitelist.map { "*\($0)" }),
                 action: .init(type: "ignore-previous-rules")
             ))
         }

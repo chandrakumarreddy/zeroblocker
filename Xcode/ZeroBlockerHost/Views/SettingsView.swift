@@ -5,7 +5,7 @@ struct SettingsView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        Form {
+        CardForm {
             Section {
                 NavigationLink("Safari Extensions") { SafariExtensionsView() }
                 NavigationLink("Whitelist") { WhitelistView() }
@@ -31,7 +31,6 @@ struct SettingsView: View {
                 NavigationLink("About") { AboutView() }
             }
         }
-        .formStyle(.grouped)
         .navigationTitle("Settings")
     }
 }
@@ -40,7 +39,7 @@ private struct SafariExtensionsView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        Form {
+        CardForm {
             Section {
                 ForEach(ContentBlocker.allCases) { blocker in
                     LabeledContent(blocker.name, value: status(of: blocker))
@@ -52,7 +51,6 @@ private struct SafariExtensionsView: View {
                 Text("Turn extensions on or off in \(SafariSettings.path).")
             }
         }
-        .formStyle(.grouped)
         .navigationTitle("Safari Extensions")
     }
 
@@ -75,7 +73,7 @@ private struct PageScriptsView: View {
     @State private var entries: [ScriptletLog.Entry] = []
 
     var body: some View {
-        Form {
+        CardForm {
             Section {
                 ForEach(entries.indices, id: \.self) { index in
                     let entry = entries[index]
@@ -91,7 +89,6 @@ private struct PageScriptsView: View {
                 Text(entries.isEmpty ? "No scripts have run yet." : "This log stays on your device.")
             }
         }
-        .formStyle(.grouped)
         .navigationTitle("Page Scripts")
         .onAppear { entries = model.scriptletLog() }
     }
@@ -99,7 +96,7 @@ private struct PageScriptsView: View {
 
 private struct AboutView: View {
     var body: some View {
-        Form {
+        CardForm {
             Section {
                 LabeledContent("Rule engine", value: engineVersion)
                 LabeledContent("License", value: "MIT")
@@ -108,7 +105,6 @@ private struct AboutView: View {
                 Text("ZeroBlocker is free. It has no ads, accounts, or tracking.")
             }
         }
-        .formStyle(.grouped)
         .navigationTitle("About")
     }
 

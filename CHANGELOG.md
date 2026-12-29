@@ -13,3 +13,9 @@
 - The Safari popup lists what was blocked on the page. The list stays on the device.
 - Advanced rules: scriptlet lists that you add yourself run only after you trust them.
 - VoiceOver labels and layouts for large text.
+- A card for each category with its own switch and rule count, and a sidebar with a detail pane on Mac and iPad.
+- YouTube ads are skipped, and promoted posts on X are hidden. Each has its own switch.
+- A website can show ads while its trackers stay blocked.
+- A switch for all custom rules, and a switch for the number on the Safari toolbar button.
+- Filter lists update in the background on iPhone and iPad.
+- Smaller downloads: the iPhone app and the Mac disk image are both under 1 MB.

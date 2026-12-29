@@ -19,21 +19,26 @@ function extension(pageReply = {}) {
   const sent = [];
   const injected = [];
   const registered = [];
+  const badges = {};
   const session = area();
   const tab = { id: 7, url: "https://site.example/", incognito: false };
   let listener;
   let update;
   let close;
   const replies = {
-    settings: { isProtectionOn: true, whitelist: [], blocksVideoAds: true, revision: "1" },
-    page: { isActive: true, revision: "1", scriptlets: [], ...pageReply },
+    settings: { isProtectionOn: true, whitelist: [], adsAllowed: [], blocksYouTubeAds: true, blocksXAds: true, revision: "1" },
+    page: { isActive: true, allowsAds: false, revision: "1", scriptlets: [], ...pageReply },
     match: { matches: [{ url: "https://ads.example/a", host: "ads.example", category: "ads" }] },
-    site: { host: "site.example", isProtectionOn: true, isWhitelisted: false },
+    site: { host: "site.example", isProtectionOn: true, isWhitelisted: false, keepsTrackers: false },
     setWhitelisted: { needsApp: false },
   };
   const event = { addListener() {} };
   let install;
   const browser = {
+    action: {
+      setBadgeText: async ({ tabId, text }) => void (badges[tabId] = text),
+      setBadgeBackgroundColor: async () => {},
+    },
     runtime: {
       sendNativeMessage: async (_, message) => {
         sent.push(JSON.parse(JSON.stringify(message)));
@@ -61,7 +66,7 @@ function extension(pageReply = {}) {
   };
   const target = page({ browser, structuredClone, clearTimeout });
   for (const name of ["scriptlets.js", "selection.js", "background.js"]) target.run(read(name));
-  return { sent, injected, registered, replies, session, tab, install: () => install(), update: (...values) => update(...values), close: (id) => close(id), receive: (message, sender) => listener(message, sender) };
+  return { sent, injected, registered, badges, replies, session, tab, install: () => install(), update: (...values) => update(...values), close: (id) => close(id), receive: (message, sender) => listener(message, sender) };
 }
 
 const scriptlets = [
@@ -100,9 +105,27 @@ test("the popup shows the tab's count and a new page resets it", async () => {
   await receive({ name: "failed", urls: ["https://ads.example/a"] }, sender);
   const shown = await receive({ name: "status" }, popup);
   assert.equal(shown.count, 1);
-  assert.equal(shown.categories.ads["ads.example"], 1);
+  assert.equal(JSON.stringify(shown.categories.ads), `{"count":1,"urls":["https://ads.example/a"]}`);
   await receive({ name: "page" }, sender);
   assert.equal((await receive({ name: "status" }, popup)).count, 0);
+});
+
+test("the toolbar icon shows the count until the badge is turned off", async () => {
+  const { badges, tab, receive } = extension();
+  await receive({ name: "failed", urls: ["https://ads.example/a"] }, { tab, frameId: 0, url: tab.url });
+  assert.equal(badges[tab.id], "1");
+  await receive({ name: "setBadge", isBadgeOn: false }, popup);
+  assert.equal(badges[tab.id], "");
+  await receive({ name: "setBadge", isBadgeOn: true }, popup);
+  assert.equal(badges[tab.id], "1");
+});
+
+test("the popup can allow ads on a site and keep blocking trackers", async () => {
+  const { sent, receive } = extension();
+  await receive({ name: "setWhitelisted", isWhitelisted: true, keepsTrackers: true }, popup);
+  assert.deepEqual(sent.find(({ name }) => name === "setWhitelisted"), {
+    name: "setWhitelisted", host: "site.example", isWhitelisted: true, keepsTrackers: true,
+  });
 });
 
 test("closing a tab or leaving for a page without a site removes its data", async () => {

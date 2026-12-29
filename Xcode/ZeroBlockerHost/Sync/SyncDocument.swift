@@ -9,12 +9,16 @@ struct SyncedRule: Codable, Equatable, Sendable {
 
 struct SyncDocument: Codable, Equatable, Sendable {
     static let currentVersion = 1
+    private static let youTubeKey = "site-youtube"
+    private static let xKey = "site-x"
+    private static let customKey = "custom-rules"
 
     var version = Self.currentVersion
     var categories: [String: Bool] = [:]
     var subcategories: [String: Bool] = [:]
     var rules: [SyncedRule] = []
     var whitelist: [String] = []
+    var adsAllowed: [String]?
 
     init(_ preferences: Preferences, previous: SyncDocument? = nil, held: Set<UUID> = [], now: Date) {
         categories = previous?.categories ?? [:]
@@ -25,6 +29,9 @@ struct SyncDocument: Codable, Equatable, Sendable {
         for subcategory in Subcategory.allCases {
             subcategories[subcategory.rawValue] = preferences.subcategories.contains(subcategory)
         }
+        if let isOn = preferences.youTubeAds { subcategories[Self.youTubeKey] = isOn }
+        if let isOn = preferences.xAds { subcategories[Self.xKey] = isOn }
+        if let isOn = preferences.customRulesOn { subcategories[Self.customKey] = isOn }
         let known = Dictionary((previous?.rules ?? []).map { ($0.id, $0) }) { first, _ in first }
         rules = preferences.customRules.filter(SyncValidation.accepts).map { rule in
             if let entry = known[rule.id], entry.rule == rule { return entry }
@@ -36,6 +43,7 @@ struct SyncDocument: Codable, Equatable, Sendable {
             rules.insert(entry, at: min(index, rules.count))
         }
         whitelist = preferences.whitelist.filter(SyncValidation.accepts)
+        adsAllowed = (preferences.adsAllowed ?? []).filter(SyncValidation.accepts)
     }
 
     func applied(to preferences: Preferences, holding held: Set<UUID> = []) -> Preferences {
@@ -48,10 +56,14 @@ struct SyncDocument: Codable, Equatable, Sendable {
             guard let isOn = subcategories[subcategory.rawValue] else { continue }
             if isOn { result.subcategories.insert(subcategory) } else { result.subcategories.remove(subcategory) }
         }
+        if let isOn = subcategories[Self.youTubeKey] { result.youTubeAds = isOn }
+        if let isOn = subcategories[Self.xKey] { result.xAds = isOn }
+        if let isOn = subcategories[Self.customKey] { result.customRulesOn = isOn }
         let synced = Set(rules.map(\.id))
         result.customRules = rules.filter { !held.contains($0.id) }.map(\.rule)
             + preferences.customRules.filter { !SyncValidation.accepts($0) && !synced.contains($0.id) }
         result.whitelist = whitelist + preferences.whitelist.filter { !SyncValidation.accepts($0) }
+        if let adsAllowed { result.adsAllowed = adsAllowed.isEmpty ? nil : adsAllowed }
         return result
     }
 
@@ -95,6 +107,7 @@ enum SyncValidation {
         guard header.version <= SyncDocument.currentVersion else { throw Failure.newerVersion }
         guard let remote = try? decoder.decode(RemoteDocument.self, from: data),
               remote.rules.count <= maximumItems, remote.whitelist.count <= maximumItems,
+              remote.adsAllowed?.count ?? 0 <= maximumItems,
               remote.categories.count <= maximumSwitches, remote.subcategories.count <= maximumSwitches
         else {
             throw Failure.unreadable
@@ -104,6 +117,7 @@ enum SyncValidation {
         document.subcategories = remote.subcategories.filter { isIdentifier($0.key) }
         document.rules = rules(from: remote.rules, base: base, now: now)
         document.whitelist = unique(remote.whitelist.compactMap(normalized))
+        document.adsAllowed = remote.adsAllowed.map { unique($0.compactMap(normalized)) }
         return document
     }
 
@@ -145,6 +159,7 @@ private struct RemoteDocument: Decodable {
     var subcategories: [String: Bool]
     var rules: [RemoteRule]
     var whitelist: [String]
+    var adsAllowed: [String]?
 }
 
 private struct RemoteRule: Decodable {

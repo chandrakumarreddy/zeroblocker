@@ -2,15 +2,24 @@ import SwiftUI
 
 @main
 struct ZeroBlockerApp: App {
-    @State private var model = AppModel()
+    @State private var model: AppModel
+
+    init() {
+        let model = AppModel()
+        _model = State(initialValue: model)
+        #if !os(macOS)
+        BackgroundUpdate.register(model)
+        #endif
+    }
 
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environment(model)
+                .preferredColorScheme(.dark)
         }
         #if os(macOS)
-        .defaultSize(width: 480, height: 640)
+        .defaultSize(width: 900, height: 680)
         #endif
     }
 }
@@ -24,12 +33,17 @@ struct RootView: View {
         @Bindable var model = model
         Group {
             if hasOnboarded {
-                NavigationStack { HomeView() }
+                HomeView()
             } else {
                 OnboardingView { hasOnboarded = true }
             }
         }
         .task(id: scenePhase) { await model.refresh() }
+        #if !os(macOS)
+        .onChange(of: scenePhase) {
+            if scenePhase == .background { BackgroundUpdate.schedule(model) }
+        }
+        #endif
         #if os(macOS)
         .task { _ = Updater.shared }
         #endif

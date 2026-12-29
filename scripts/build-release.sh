@@ -125,7 +125,7 @@ build_macos() {
   else
     xcode -scheme ZeroBlockerHost_macOS -destination 'generic/platform=macOS' \
       DEVELOPMENT_TEAM= CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- \
-      CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO build
+      CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO ENABLE_HARDENED_RUNTIME=NO build
     mkdir -p "$WORK/export"
     ditto "$DERIVED/Build/Products/Release/ZeroBlocker.app" "$app"
   fi

@@ -8,7 +8,10 @@ struct CustomRulesView: View {
 
     var body: some View {
         @Bindable var model = model
-        Form {
+        CardForm {
+            Section {
+                Toggle("Use Custom Rules", isOn: $model.preferences.usesCustomRules)
+            }
             Section("Custom") {
                 ForEach(model.preferences.customRules) { rule in
                     Button(rule.summary) { editing = rule }
@@ -44,7 +47,6 @@ struct CustomRulesView: View {
                 Text("Paste scriptlet rules written for uBlock Origin or AdGuard. A list is off until you trust it. Advanced lists stay on this device.")
             }
         }
-        .formStyle(.grouped)
         .navigationTitle("Custom Rules")
         .sheet(item: $editing) { rule in
             NavigationStack { RuleEditor(rule: rule) }
@@ -126,7 +128,7 @@ private struct AdvancedListEditor: View {
     @State private var problem: String?
 
     var body: some View {
-        Form {
+        CardForm {
             Section {
                 TextField("Name", text: $draft.name, prompt: Text("My list"))
             }
@@ -146,7 +148,6 @@ private struct AdvancedListEditor: View {
                 }
             }
         }
-        .formStyle(.grouped)
         .navigationTitle("Advanced List")
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
@@ -192,7 +193,7 @@ private struct RuleEditor: View {
     @State private var problem: String?
 
     var body: some View {
-        Form {
+        CardForm {
             Section {
                 Picker("Action", selection: $rule.kind) {
                     ForEach(CustomRule.Kind.allCases) { Text($0.name).tag($0) }
@@ -218,7 +219,6 @@ private struct RuleEditor: View {
                 }
             }
         }
-        .formStyle(.grouped)
         .navigationTitle("Rule")
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
@@ -281,7 +281,7 @@ struct WhitelistView: View {
     @State private var entry = ""
 
     var body: some View {
-        Form {
+        CardForm {
             Section {
                 TextField("Website", text: $entry, prompt: Text("example.com"))
                     .plainTextInput()
@@ -295,13 +295,12 @@ struct WhitelistView: View {
                 ForEach(savedDomains, id: \.self) { BlockQuestion(domain: $0) }
             }
         }
-        .formStyle(.grouped)
         .navigationTitle("Whitelist")
     }
 
     private var savedDomains: [String] {
         let typed = Domain.normalized(entry)
-        return model.preferences.whitelist.filter { $0 != typed }
+        return (model.preferences.whitelist + (model.preferences.adsAllowed ?? [])).sorted().filter { $0 != typed }
     }
 }
 
@@ -320,12 +319,23 @@ private struct BlockQuestion: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
+            if model.preferences.allowsAds(on: domain) {
+                Toggle("Still block trackers here", isOn: keepsTrackers)
+            }
+        }
+    }
+
+    private var keepsTrackers: Binding<Bool> {
+        Binding {
+            !model.preferences.isWhitelisted(domain)
+        } set: {
+            model.setWhitelisted(true, host: domain, keepsTrackers: $0)
         }
     }
 
     private var answer: Binding<Bool> {
         Binding {
-            !model.preferences.isWhitelisted(domain)
+            !model.preferences.allowsAds(on: domain)
         } set: {
             model.setWhitelisted(!$0, host: domain)
             onAnswer()

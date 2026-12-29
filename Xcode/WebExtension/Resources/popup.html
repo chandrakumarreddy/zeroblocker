@@ -8,38 +8,55 @@
     <script src="popup.js" defer></script>
   </head>
   <body>
-    <main aria-busy="true">
+    <main id="home" aria-busy="true">
       <header>
         <h1>ZeroBlocker</h1>
         <p id="host"></p>
       </header>
       <p id="message" role="status"></p>
       <section id="site" hidden>
-        <fieldset id="block">
+        <fieldset id="block" class="card">
           <legend id="question"></legend>
           <button id="yes" type="button">Yes</button>
           <button id="no" type="button">No</button>
+          <label id="keep" class="option" hidden>
+            <span>Still block trackers here</span>
+            <input id="trackers" type="checkbox" role="switch" />
+          </label>
         </fieldset>
-        <p id="count"></p>
-        <p class="note">
-          This number is approximate. Safari does not tell ZeroBlocker what it blocked, so ZeroBlocker counts items
-          that did not load and match your filters. It resets when the page loads again.
-        </p>
-        <section id="trackers" aria-labelledby="trackers-title" tabindex="0" hidden>
-          <h2 id="trackers-title">What was blocked</h2>
-          <div id="categories"></div>
-        </section>
+        <button id="show" type="button" class="card link">
+          <span>Blocked resources</span>
+          <span id="count" class="number"></span>
+        </button>
         <p id="unsupported" class="note" hidden></p>
       </section>
-      <label class="option">
-        <input id="fingerprinting" type="checkbox" role="switch" aria-describedby="fingerprinting-note" />
-        <span>Fingerprinting protection</span>
-      </label>
-      <p id="fingerprinting-note" class="note">
-        Adds light noise to canvas and audio data on all sites. It can break some image and audio tools. Reload the
-        page to apply it.
-      </p>
+      <div class="card">
+        <label class="option">
+          <span>Fingerprinting protection</span>
+          <input id="fingerprinting" type="checkbox" role="switch" aria-describedby="fingerprinting-note" />
+        </label>
+        <p id="fingerprinting-note" class="note">
+          Adds light noise to canvas and audio data on all sites. It can break some image and audio tools. Reload the
+          page to apply it.
+        </p>
+      </div>
       <button id="open" type="button" class="secondary">Open ZeroBlocker app</button>
+    </main>
+    <main id="resources" hidden>
+      <header class="bar">
+        <button id="back" type="button" class="secondary" aria-label="Back">‹</button>
+        <h1 id="resources-title" tabindex="-1">Blocked resources</h1>
+      </header>
+      <label class="card option">
+        <span>Show count on toolbar icon</span>
+        <input id="badge" type="checkbox" role="switch" />
+      </label>
+      <p id="nothing" class="note">Nothing was blocked on this page yet.</p>
+      <div id="categories"></div>
+      <p class="note">
+        This list is approximate. Safari does not tell ZeroBlocker what it blocked, so ZeroBlocker lists items that did
+        not load and match your filters. It resets when the page loads again.
+      </p>
     </main>
   </body>
 </html>

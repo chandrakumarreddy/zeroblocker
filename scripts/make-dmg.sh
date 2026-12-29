@@ -31,9 +31,9 @@ ln -s /Applications "$STAGE/Applications"
 mkdir -p "$(dirname "$OUTPUT")"
 rm -f "$OUTPUT"
 if diskutil image create from --help > /dev/null 2>&1; then
-  CREATE=(diskutil image create from --format UDZO --volumeName ZeroBlocker "$STAGE" "$OUTPUT")
+  CREATE=(diskutil image create from --format ULMO --volumeName ZeroBlocker "$STAGE" "$OUTPUT")
 else
-  CREATE=(hdiutil create -volname ZeroBlocker -srcfolder "$STAGE" -fs HFS+ -format UDZO "$OUTPUT")
+  CREATE=(hdiutil create -volname ZeroBlocker -srcfolder "$STAGE" -fs HFS+ -format ULMO "$OUTPUT")
 fi
 if ! "${CREATE[@]}" > "$WORK/create.log" 2>&1; then
   cat "$WORK/create.log" >&2

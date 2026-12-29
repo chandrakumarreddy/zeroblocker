@@ -5,7 +5,7 @@ struct SyncView: View {
     @State private var confirmsReplacement = false
 
     var body: some View {
-        Form {
+        CardForm {
             Section {
                 Toggle("Sync with iCloud", isOn: Binding(
                     get: { sync.isOn },
@@ -43,7 +43,6 @@ struct SyncView: View {
                 """)
             }
         }
-        .formStyle(.grouped)
         .navigationTitle("iCloud Sync")
         .confirmationDialog("Replace the settings in iCloud?", isPresented: $confirmsReplacement) {
             Button("Replace", role: .destructive) { Task { await sync.replaceCloudCopy() } }

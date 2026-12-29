@@ -9,15 +9,36 @@ struct CategoryView: View {
 
     var body: some View {
         @Bindable var model = model
-        Form {
+        CardForm {
             Section {
-                Toggle(category.toggleTitle, isOn: $model.preferences.categories.contains(category))
+                Toggle(isOn: $model.preferences.categories.contains(category)) {
+                    Text(category.toggleTitle)
+                    Text(model.hasCounts ? "\(model.count(category).formatted()) rules" : "Loading rules")
+                }
             } footer: {
-                Text(model.hasCounts ? "\(model.count(category)) rules" : "Loading rules")
+                Text(category == .ads ? "These filters work only in Safari." : category.summary)
+            }
+            if category == .ads {
+                Section {
+                    Toggle(isOn: $model.preferences.blocksYouTubeAds) {
+                        Text("Block Ads on YouTube")
+                        Text("Needs the ZeroBlocker web extension")
+                    }
+                    Toggle(isOn: $model.preferences.blocksXAds) {
+                        Text("Block Ads on X")
+                        Text("Needs the ZeroBlocker web extension")
+                    }
+                    NavigationLink {
+                        RegionalListsView()
+                    } label: {
+                        LabeledContent("Regional Filters", value: regionalStatus)
+                    }
+                }
+                .disabled(!model.preferences.categories.contains(.ads))
             }
             if category.subcategories.count > 1 {
                 Section("Subcategories") {
-                    ForEach(category.subcategories) { subcategory in
+                    ForEach(category.subcategories.filter { $0 != .regionalAds }) { subcategory in
                         Toggle(isOn: $model.preferences.subcategories.contains(subcategory)) {
                             Text(subcategory.name)
                             Text(detail(for: subcategory))
@@ -42,10 +63,15 @@ struct CategoryView: View {
                 }
             }
         }
-        .formStyle(.grouped)
         .navigationTitle(category.name)
         .onChange(of: model.preferences) { report = nil }
         .onChange(of: model.lastUpdate) { report = nil }
+    }
+
+    private var regionalStatus: String {
+        guard model.preferences.subcategories.contains(.regionalAds) else { return "Off" }
+        let count = model.sources(for: model.preferences).count { $0.subcategory == .regionalAds }
+        return "\(count) on"
     }
 
     private func detail(for subcategory: Subcategory) -> String {
@@ -65,7 +91,7 @@ struct CategoryView: View {
         report = nil
         let preferences = model.preferences
         let lastUpdate = model.lastUpdate
-        let result = await RuleChecker.check(category, in: SharedStore(), whitelist: preferences.whitelist)
+        let result = await RuleChecker.check(category, in: SharedStore(), whitelist: preferences.whitelist(for: category.blockers[0]))
         guard preferences == model.preferences, lastUpdate == model.lastUpdate else { return }
         report = result
         AccessibilityNotification.Announcement(summary(of: result)).post()

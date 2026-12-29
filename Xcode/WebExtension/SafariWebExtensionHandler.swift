@@ -25,9 +25,11 @@ final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
             return ["coreVersion": Int(SafariCore.version())]
         case .openApp:
             return ["opened": await openApp()]
-        case let .setWhitelisted(host, isWhitelisted):
+        case let .setWhitelisted(host, isWhitelisted, keepsTrackers):
             do {
-                let change = try await ExtensionService.shared.setWhitelisted(isWhitelisted, host: host)
+                let change = try await ExtensionService.shared.setWhitelisted(
+                    isWhitelisted, host: host, keepsTrackers: keepsTrackers
+                )
                 let isComplete = await reload(change.changedBlockers) && change.isComplete
                 return ["host": host, "isWhitelisted": isWhitelisted, "needsApp": !isComplete]
             } catch {

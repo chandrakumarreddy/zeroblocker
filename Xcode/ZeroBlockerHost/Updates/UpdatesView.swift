@@ -4,7 +4,7 @@ struct UpdatesView: View {
     private static let releases = URL(string: "https://github.com/chandrakumarreddy/zeroblocker/releases")!
 
     var body: some View {
-        Form {
+        CardForm {
             Section {
                 LabeledContent("Version", value: Self.value("CFBundleShortVersionString"))
                 LabeledContent("Build", value: Self.value("CFBundleVersion"))
@@ -19,7 +19,6 @@ struct UpdatesView: View {
                 Text(Self.instructions)
             }
         }
-        .formStyle(.grouped)
         .navigationTitle("Updates")
     }
 

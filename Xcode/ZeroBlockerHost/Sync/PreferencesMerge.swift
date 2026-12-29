@@ -18,6 +18,11 @@ enum PreferencesMerge {
         )
         result.rules = rules(base: base.rules, local: local.rules, remote: remote.rules)
         result.whitelist = domains(base: base.whitelist, local: local.whitelist, remote: remote.whitelist)
+        if let mine = local.adsAllowed, let theirs = remote.adsAllowed {
+            result.adsAllowed = domains(base: base.adsAllowed ?? [], local: mine, remote: theirs)
+        } else {
+            result.adsAllowed = local.adsAllowed ?? remote.adsAllowed
+        }
         return result
     }
 
