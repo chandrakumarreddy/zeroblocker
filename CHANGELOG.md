@@ -21,4 +21,4 @@
 - A website can show ads while its trackers stay blocked.
 - A switch for all custom rules, and a switch for the number on the Safari toolbar button.
 - Filter lists update in the background on iPhone and iPad.
-- Smaller downloads: the iPhone app and the Mac disk image are both under 1 MB.
+- Smaller downloads: the iPhone app is under 1 MB and the Mac disk image is about 1.1 MB.

@@ -83,16 +83,19 @@ function start(video) {
 }
 
 function showImage(video, isShown) {
-  if (isShown && !images.has(video)) {
-    const image = new Image();
-    image.className = "moving";
-    image.alt = video.ariaLabel;
-    image.src = video.querySelector("source").src;
-    images.set(video, image);
-    video.after(image);
-  }
-  if (images.has(video)) images.get(video).hidden = !isShown;
   video.hidden = isShown;
+  if (isShown === images.has(video)) return;
+  if (!isShown) {
+    images.get(video).remove();
+    images.delete(video);
+    return;
+  }
+  const image = new Image();
+  image.className = "moving";
+  image.alt = video.ariaLabel;
+  image.src = video.querySelector("source:last-child").src;
+  images.set(video, image);
+  video.after(image);
 }
 
 function unlock() {
@@ -137,12 +140,25 @@ sound.addEventListener("click", () => {
   drawMotion();
 });
 
-function drawProgress() {
-  const root = document.documentElement;
-  const length = root.scrollHeight - innerHeight;
-  one(".progress").style.scale = `${length > 0 ? Math.min(1, scrollY / length) : 0} 1`;
+const progress = one(".progress");
+const panels = all(".panel");
+let isDrawing = false;
+
+function drawScroll() {
+  isDrawing = false;
+  const length = document.documentElement.scrollHeight - innerHeight;
+  const tops = panels.map((panel) => panel.getBoundingClientRect().top);
+  const gap = Number.parseFloat(getComputedStyle(panels[0]).top) || 0;
+  progress.style.scale = `${length > 0 ? Math.min(1, scrollY / length) : 0} 1`;
+  panels.forEach((panel, index) => panel.classList.toggle("covered", tops[index + 1] <= gap + 0.5));
 }
 
-addEventListener("scroll", drawProgress, { passive: true });
-addEventListener("resize", drawProgress);
-drawProgress();
+function planScroll() {
+  if (isDrawing) return;
+  isDrawing = true;
+  requestAnimationFrame(drawScroll);
+}
+
+addEventListener("scroll", planScroll, { passive: true });
+addEventListener("resize", planScroll);
+drawScroll();

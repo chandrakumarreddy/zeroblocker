@@ -31,11 +31,11 @@
 
 <main id="main">
 <section class="hero">
-<video muted loop playsinline preload="none" poster="/media/hero.jpg" aria-label="Web pages covered in ads slide through a giant white zero and come out clean while the ads fall into a pile"><source src="/media/hero.mp4" type="video/mp4"></video>
+<video muted loop playsinline preload="none" poster="/media/hero.webp" aria-label="Web pages covered in ads slide through a giant white zero and come out clean while the ads fall into a pile"><source src="/media/hero.mp4" type="video/mp4" media="(min-width: 821px)"><source src="/media/hero-small.mp4" type="video/mp4"></video>
 <h1>Let the web in. <br>Keep the junk out.</h1>
 <p class="lead">A free, open source ad blocker for Safari on iPhone, iPad, Mac and Apple Vision Pro.</p>
 <div class="actions">
-<a class="button ink" data-on="mac" href="https://github.com/chandrakumarreddy/zeroblocker/releases/download/preview-0.1.0/ZeroBlocker-0.1.0-unsigned.dmg">Download for Mac</a>
+<a class="button ink" data-on="mac" href="https://github.com/chandrakumarreddy/zeroblocker/releases/download/preview-0.1.0-2/ZeroBlocker-0.1.0-unsigned.dmg">Download for Mac</a>
 <button class="button ink" data-on="phone" data-link="send" type="button" hidden>Send link to my Mac</button>
 <a class="button clear" data-on="apple" href="https://github.com/chandrakumarreddy/zeroblocker/blob/main/docs/INSTALL-iOS.md" hidden>iPhone and iPad guide</a>
 <a class="button clear" data-on="mac android" href="https://github.com/chandrakumarreddy/zeroblocker">Read the code</a>
@@ -90,7 +90,7 @@
 <ul class="chips"><li>Banners</li><li>Video ads</li><li>Pop-ups</li><li>Regional ads</li></ul>
 <p class="source">Rules from AdGuard Base, uBlock filters and 20 regional lists.</p>
 </div>
-<div class="art"><img src="/media/ads.jpg" alt="Rows of identical orange pop-up windows with one white window among them" width="1600" height="1000" loading="lazy"></div>
+<div class="art"><img src="/media/ads.webp" srcset="/media/ads-960.webp 960w, /media/ads.webp 1600w" sizes="(max-width: 820px) 320px, 1600px" alt="Rows of identical orange pop-up windows with one white window among them" width="1600" height="1000" loading="lazy"></div>
 </article>
 <article class="panel green" id="trackers">
 <div class="copy">
@@ -99,7 +99,7 @@
 <ul class="chips"><li>Analytics</li><li>Social widgets</li><li>Disguised trackers</li><li>Cryptominers</li></ul>
 <p class="source">Rules from EasyPrivacy, DuckDuckGo Tracker Radar, Disconnect, AdGuard and NoCoin.</p>
 </div>
-<div class="art"><video muted loop playsinline preload="none" poster="/media/eyes.jpg" aria-label="A crowd of green eyeballs that all follow one white ball"><source src="/media/eyes.mp4" type="video/mp4"></video></div>
+<div class="art"><video muted loop playsinline preload="none" poster="/media/eyes.webp" aria-label="A crowd of green eyeballs that all follow one white ball"><source src="/media/eyes.mp4" type="video/mp4" media="(min-width: 821px)"><source src="/media/eyes-small.mp4" type="video/mp4"></video></div>
 </article>
 <article class="panel yellow" id="annoyances">
 <div class="copy">
@@ -108,7 +108,7 @@
 <ul class="chips"><li>Cookie notices</li><li>Overlays</li><li>App banners</li><li>Chat bubbles</li><li>Newsletter forms</li><li>Notification requests</li></ul>
 <p class="source">Rules from AdGuard and EasyList.</p>
 </div>
-<div class="art"><img src="/media/cookies.jpg" alt="Tall stacks of bitten cookies" width="1600" height="1000" loading="lazy"></div>
+<div class="art"><img src="/media/cookies.webp" srcset="/media/cookies-960.webp 960w, /media/cookies.webp 1600w" sizes="(max-width: 820px) 320px, 1600px" alt="Tall stacks of bitten cookies" width="1600" height="1000" loading="lazy"></div>
 </article>
 <article class="panel pink" id="adult">
 <div class="copy">
@@ -117,7 +117,7 @@
 <ul class="chips"><li>On by default</li><li>About 18,000 websites</li></ul>
 <p class="source">Rules from the OISD NSFW Small and tiuxo hosts lists.</p>
 </div>
-<div class="art"><img src="/media/curtain.jpg" alt="A heavy pink curtain, fully closed" width="1600" height="1000" loading="lazy"></div>
+<div class="art"><img src="/media/curtain.webp" srcset="/media/curtain-960.webp 960w, /media/curtain.webp 1600w" sizes="(max-width: 820px) 320px, 1600px" alt="A heavy pink curtain, fully closed" width="1600" height="1000" loading="lazy"></div>
 </article>
 <article class="panel teal" id="custom">
 <div class="copy">
@@ -126,7 +126,7 @@
 <ul class="chips"><li>Block an address</li><li>Hide an element</li><li>Block cookies</li><li>One switch for all of them</li></ul>
 <p class="source">Written by you, on your device.</p>
 </div>
-<div class="art"><img src="/media/switches.jpg" alt="A field of teal and black switches" width="1600" height="1000" loading="lazy"></div>
+<div class="art"><img src="/media/switches.webp" srcset="/media/switches-960.webp 960w, /media/switches.webp 1600w" sizes="(max-width: 820px) 320px, 1600px" alt="A field of teal and black switches" width="1600" height="1000" loading="lazy"></div>
 </article>
 </section>
 
@@ -159,16 +159,16 @@
 </div>
 <figure>
 <div class="shots">
-<img src="/media/popup-home.png" data-shot="home" alt="The ZeroBlocker popup asks whether to block ads on gardennotes.example, with Yes selected and 5 blocked resources" width="560" height="692" loading="lazy">
-<img src="/media/popup-allow.png" data-shot="allow" alt="The popup with No selected and Still block trackers here turned on" width="560" height="776" loading="lazy" hidden>
-<img src="/media/popup-list.png" data-shot="list" alt="The Blocked resources screen lists two ads, two trackers and one annoyance" width="560" height="854" loading="lazy" hidden>
+<img src="/media/popup-home.webp" data-shot="home" alt="The ZeroBlocker popup asks whether to block ads on gardennotes.example, with Yes selected and 5 blocked resources" width="560" height="692" loading="lazy">
+<img src="/media/popup-allow.webp" data-shot="allow" alt="The popup with No selected and Still block trackers here turned on" width="560" height="776" loading="lazy" hidden>
+<img src="/media/popup-list.webp" data-shot="list" alt="The Blocked resources screen lists two ads, two trackers and one annoyance" width="560" height="854" loading="lazy" hidden>
 </div>
 <figcaption>The real popup, shown with example data.</figcaption>
 </figure>
 </section>
 
 <section class="finger purple">
-<img src="/media/fingerprint.jpg" alt="" width="1600" height="1000" loading="lazy">
+<img src="/media/fingerprint.webp" srcset="/media/fingerprint-960.webp 960w, /media/fingerprint.webp 1600w" sizes="(max-width: 820px) 320px, 1600px" alt="" width="1600" height="1000" loading="lazy">
 <div class="copy">
 <h2>Your browser has a fingerprint. Smudge it.</h2>
 <p class="lead">Some sites recognise a device by how it draws pictures and plays sound. ZeroBlocker adds light noise to both, so the reading is less useful.</p>
@@ -248,10 +248,10 @@
 </section>
 
 <section class="size gold">
-<div class="art"><img src="/media/floppy.jpg" alt="A blue floppy disk with a zero on its label" width="1600" height="1000" loading="lazy"></div>
+<div class="art"><img src="/media/floppy.webp" srcset="/media/floppy-960.webp 960w, /media/floppy.webp 1600w" sizes="(max-width: 820px) 320px, 1600px" alt="A blue floppy disk with a zero on its label" width="1600" height="1000" loading="lazy"></div>
 <div class="copy">
 <h2>It fits on a floppy disk</h2>
-<p class="lead">A floppy held 1.44 MB. The iPhone app and the Mac disk image are each under 1 MB.</p>
+<p class="lead">A floppy held 1.44 MB. The iPhone app and the Mac disk image are each small enough to fit on one.</p>
 <p>The filter lists are separate. Your device downloads those after you install.</p>
 </div>
 </section>
@@ -272,8 +272,8 @@
 <div>
 <h2>Download it for Mac</h2>
 <p class="lead">For Apple silicon Macs with macOS 15 or later. This is an early preview, and Apple has not checked it.</p>
-<p class="get" data-on="mac"><a class="button ink" href="https://github.com/chandrakumarreddy/zeroblocker/releases/download/preview-0.1.0/ZeroBlocker-0.1.0-unsigned.dmg">Download DMG</a><a class="button clear" href="https://github.com/chandrakumarreddy/zeroblocker/releases/download/preview-0.1.0/ZeroBlocker-0.1.0-mac.zip">Download app (.zip)</a></p>
-<p class="fine" data-on="mac">The DMG is 0.8 MB and the zip is 1.2 MB. Both hold the same app.</p>
+<p class="get" data-on="mac"><a class="button ink" href="https://github.com/chandrakumarreddy/zeroblocker/releases/download/preview-0.1.0-2/ZeroBlocker-0.1.0-unsigned.dmg">Download DMG</a><a class="button clear" href="https://github.com/chandrakumarreddy/zeroblocker/releases/download/preview-0.1.0-2/ZeroBlocker-0.1.0-mac.zip">Download app (.zip)</a></p>
+<p class="fine" data-on="mac">The DMG is 1.1 MB and the zip is 1.6 MB. Both hold the same app.</p>
 <p class="get" data-on="phone" hidden><button class="button ink" data-link="send" type="button">Send link to my Mac</button><button class="button clear" data-link="copy" type="button">Copy link</button></p>
 <p class="fine" data-on="phone" hidden>This download won’t open on a phone or tablet. Open the link on your Mac to get it.</p>
 <p class="told" id="told" role="status"></p>
