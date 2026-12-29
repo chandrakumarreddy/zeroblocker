@@ -17,6 +17,8 @@ jobs:
       TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
     steps:
       - uses: actions/checkout@v4
+      - name: Check version
+        run: test "$GITHUB_REF_NAME" = "v$(cat VERSION)"
       - name: Install tools
         run: |
           curl -fsSL https://blood-lang.org/install.sh | sh
@@ -40,10 +42,10 @@ jobs:
           security list-keychains -d user -s "$KEYCHAIN" login.keychain-db
           rm "$RUNNER_TEMP/cert.p12"
       - name: Archive and export
-        working-directory: app
+        working-directory: Xcode
         run: |
           xcodegen generate --quiet
-          xcodebuild -quiet -project ZeroBlocker.xcodeproj -scheme HostApp_macOS \
+          xcodebuild -quiet -project ZeroBlocker.xcodeproj -scheme ZeroBlockerHost_macOS \
             -destination 'generic/platform=macOS' -archivePath "$RUNNER_TEMP/app.xcarchive" \
             MARKETING_VERSION="${GITHUB_REF_NAME#v}" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
             DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Manual \

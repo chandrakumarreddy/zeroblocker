@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width">
+    <title>ZeroBlocker test page</title>
+    <script>window.loaded = [];</script>
+    <script src="/zeroblocker-test/ads.js"></script>
+    <script src="/zeroblocker-test/privacy-a.js"></script>
+    <script src="/zeroblocker-test/privacy-b.js"></script>
+    <script src="/zeroblocker-test/annoyances.js"></script>
+    <script src="/zeroblocker-test/adult.js"></script>
+    <script src="/zeroblocker-test/control.js"></script>
+  </head>
+  <body>
+    <h1>ZeroBlocker test page</h1>
+    <ul id="results"></ul>
+    <script>
+      const names = ["ads", "privacy-a", "privacy-b", "annoyances", "adult", "control"];
+      document.getElementById("results").innerHTML = names
+        .map((name) => `<li>${name}: ${window.loaded.includes(name) ? "loaded" : "blocked"}</li>`)
+        .join("");
+    </script>
+  </body>
+</html>

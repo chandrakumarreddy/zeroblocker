@@ -1,6 +1,0 @@
-[
-  {
-    "trigger": { "url-filter": "^https?://([^/]+\\.)?blocked\\.example[/:]" },
-    "action": { "type": "block" }
-  }
-]

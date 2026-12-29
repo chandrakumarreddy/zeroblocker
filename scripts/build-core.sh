@@ -40,7 +40,7 @@ if [ ! -f "$SCHEMA" ]; then
 fi
 
 rm -rf "$SLICES"
-for target in macos-arm64 ios-arm64 ios-sim-arm64; do
+for target in macos-arm64 ios-arm64 ios-sim-arm64 visionos-arm64 visionos-sim-arm64; do
   mkdir -p "$SLICES/$target"
   blood build "$ENTRY" --target "$target" --emit staticlib \
     --emit-header "$SLICES/$target/safari_core.h" -o "$SLICES/$target/libCSafariCore.a"
@@ -49,8 +49,10 @@ done
 
 mkdir -p "$ROOT/swift"
 "$TOOL" generate --schema "$SCHEMA" --header "$SLICES/macos-arm64/safari_core.h" \
-  --out "$OUT" --release --tests "$ROOT/tests/SafariCoreTests"
-"$TOOL" package --module SafariCore --out "$OUT" --headers "$OUT/Sources/CSafariCore" \
+  --out "$OUT" --release --platforms macos,ios,visionos --tests "$ROOT/tests/SafariCoreTests"
+"$TOOL" package --module SafariCore --platforms macos,ios,visionos --out "$OUT" --headers "$OUT/Sources/CSafariCore" \
   --slice "macos-arm64=$SLICES/macos-arm64/libCSafariCore.a" \
   --slice "ios-arm64=$SLICES/ios-arm64/libCSafariCore.a" \
-  --slice "ios-arm64-simulator=$SLICES/ios-sim-arm64/libCSafariCore.a"
+  --slice "ios-arm64-simulator=$SLICES/ios-sim-arm64/libCSafariCore.a" \
+  --slice "visionos-arm64=$SLICES/visionos-arm64/libCSafariCore.a" \
+  --slice "visionos-arm64-simulator=$SLICES/visionos-sim-arm64/libCSafariCore.a"

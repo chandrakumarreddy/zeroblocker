@@ -1,0 +1,6 @@
+[
+  {
+    "trigger": { "url-filter": "/zeroblocker-test/annoyances\\.js" },
+    "action": { "type": "block" }
+  }
+]

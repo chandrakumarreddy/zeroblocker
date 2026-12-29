@@ -1,0 +1,6 @@
+[
+  {
+    "trigger": { "url-filter": "/zeroblocker-test/adult\\.js" },
+    "action": { "type": "block" }
+  }
+]

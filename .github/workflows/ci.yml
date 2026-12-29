@@ -31,11 +31,11 @@ jobs:
       - name: Swift tests
         run: swift test --package-path swift/SafariCore
       - name: Build apps
-        working-directory: app
+        working-directory: Xcode
         run: |
           xcodegen generate --quiet
-          xcodebuild -quiet -project ZeroBlocker.xcodeproj -scheme HostApp_macOS \
+          xcodebuild -quiet -project ZeroBlocker.xcodeproj -scheme ZeroBlockerHost_macOS \
             -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build
-          xcodebuild -quiet -project ZeroBlocker.xcodeproj -scheme HostApp_iOS \
+          xcodebuild -quiet -project ZeroBlocker.xcodeproj -scheme ZeroBlockerHost_iOS \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             CODE_SIGNING_ALLOWED=NO build
