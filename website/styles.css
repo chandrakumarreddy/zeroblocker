@@ -46,15 +46,14 @@ small, .fine { font-size: .875rem; }
 .ink { color: #fff; background: var(--ink); }
 .clear { box-shadow: inset 0 0 0 2px var(--ink); }
 
-.nav { position: fixed; z-index: 10; inset: 0 0 auto; display: flex; align-items: center; gap: 36px; min-height: 64px; padding: 8px calc(var(--pad) + var(--gap)); background: #fff; box-shadow: 0 1px 0 var(--line); }
-.nav.is-clear { top: var(--gap); color: #fff; background: none; box-shadow: none; }
-.nav.is-clear .button { color: var(--ink); background: #fff; }
-.nav nav { display: flex; gap: 26px; }
-.nav nav a { padding: 10px 0; font-size: 14px; font-weight: 400; text-decoration: none; white-space: nowrap; }
+.nav { width: max-content; position: fixed; z-index: 10; top: 22px; left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 28px; padding: 7px 7px 7px 14px; border-radius: 99px; background: #fff; box-shadow: 0 8px 30px #0d122633; overflow: hidden; }
+.nav nav { display: flex; gap: 24px; }
+.nav nav a { padding: 10px 0; font-size: 13px; font-weight: 550; text-decoration: none; white-space: nowrap; }
 .nav nav a:hover { text-decoration: underline; }
-.nav .button { min-height: 36px; margin-left: auto; padding: 0 16px; font-size: 13px; font-weight: 500; }
-.brand { display: flex; align-items: center; gap: 9px; min-height: 44px; font: 600 1.0625rem var(--font); letter-spacing: -.02em; text-decoration: none; }
+.nav .button { min-height: 38px; padding: 0 16px; font-size: 13px; }
+.brand { display: flex; align-items: center; gap: 9px; min-height: 38px; font: 700 15px var(--font); letter-spacing: -.02em; text-decoration: none; }
 .brand img { border-radius: 9px; }
+.progress { position: absolute; left: 0; bottom: 0; width: 100%; height: 3px; background: var(--orange); transform-origin: left; scale: 0 1; }
 
 .hero, .control, .finger, .zeros, .size, footer { margin: var(--gap); border-radius: var(--round); overflow: clip; }
 

@@ -71,9 +71,12 @@ sound.addEventListener("click", () => {
   drawMotion();
 });
 
-function drawNav() {
-  one(".nav").classList.toggle("is-clear", scrollY < 24);
+function drawProgress() {
+  const root = document.documentElement;
+  const length = root.scrollHeight - innerHeight;
+  one(".progress").style.scale = `${length > 0 ? Math.min(1, scrollY / length) : 0} 1`;
 }
 
-addEventListener("scroll", drawNav, { passive: true });
-drawNav();
+addEventListener("scroll", drawProgress, { passive: true });
+addEventListener("resize", drawProgress);
+drawProgress();
