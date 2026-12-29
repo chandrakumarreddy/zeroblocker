@@ -7,25 +7,25 @@ enum Panel: Hashable {
 }
 
 struct HomeView: View {
-    @State private var panel = Panel.category(.ads)
+    @Environment(AppModel.self) private var model
     @State private var column = NavigationSplitViewColumn.sidebar
 
     var body: some View {
         NavigationSplitView(preferredCompactColumn: $column) {
-            FilterList(selection: panel) {
-                panel = $0
+            FilterList(selection: model.panel) {
+                model.panel = $0
                 column = .detail
             }
             .navigationSplitViewColumnWidth(min: 290, ideal: 330, max: 400)
         } detail: {
             NavigationStack {
-                switch panel {
+                switch model.panel {
                 case let .category(category): CategoryView(category: category)
                 case .customRules: CustomRulesView()
                 case .settings: SettingsView()
                 }
             }
-            .id(panel)
+            .id(model.panel)
         }
         .navigationSplitViewStyle(.balanced)
     }
@@ -112,7 +112,7 @@ private struct FilterList: View {
     private var status: String {
         if let activity = model.activity { return activity.text }
         #if os(macOS)
-        let schedule = "Filters update once a day while ZeroBlocker is open."
+        let schedule = "Filters update once a day while ZeroBlocker is running."
         #else
         let schedule = "Filters update in the background about once a day."
         #endif

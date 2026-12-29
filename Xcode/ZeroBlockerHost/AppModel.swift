@@ -42,6 +42,7 @@ final class AppModel {
     private(set) var blockerCounts: [ContentBlocker: Int] = [:]
     private(set) var omitted: [ContentBlocker: Int] = [:]
     var message: String?
+    var panel = Panel.category(.ads)
 
     let builder: RuleBuilder
     let sync = CloudSync()
@@ -129,8 +130,12 @@ final class AppModel {
         }
     }
 
-    func refresh() async {
+    func reloadPreferences() {
         if let saved = try? store.loadPreferences(), saved != preferences { preferences = saved }
+    }
+
+    func refresh() async {
+        reloadPreferences()
         for blocker in ContentBlocker.allCases {
             enabled[blocker] = await isEnabled(blocker)
         }

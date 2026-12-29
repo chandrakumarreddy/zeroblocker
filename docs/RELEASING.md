@@ -22,12 +22,22 @@ fails before it builds. It never publishes an unsigned build.
 ### 1. Developer ID certificate
 
 This needs a paid Apple Developer account. Create a Developer ID Application
-certificate, then export it with its private key from Keychain Access as a `.p12` file
-with a strong password.
+certificate in Xcode > Settings > Accounts > Manage Certificates, signed in as the
+Account Holder. It goes into your login keychain, which is all that a release built on
+your Mac needs.
 
-### 2. Notarization key
+For the GitHub workflow, also export it with its private key from Keychain Access as a
+`.p12` file with a strong password.
 
-In App Store Connect, open Users and Access > Integrations and create a team API key
+### 2. Notarization credentials
+
+For a release built on your Mac, create an app-specific password at
+[account.apple.com](https://account.apple.com), then save it in your keychain. The
+command asks for the password, so don't type it on the command line:
+
+    xcrun notarytool store-credentials zeroblocker --apple-id YOUR_APPLE_ID --team-id YOUR_TEAM_ID
+
+For the GitHub workflow, use an API key instead. In App Store Connect, open Users and Access > Integrations and create a team API key
 with the Developer role. Download the `.p8` file and note the key ID and issuer ID.
 
 ### 3. Sparkle key
@@ -49,7 +59,7 @@ release again.
 
 ### 4. Repository secrets
 
-Add these in Settings > Secrets and variables > Actions, or with `gh secret set`:
+Only the GitHub workflow needs these. Add them in Settings > Secrets and variables > Actions, or with `gh secret set`:
 
 | Secret | Value |
 |---|---|
@@ -96,9 +106,30 @@ Then turn on Pages for that branch in the repository settings. The feeds will be
 5. When the workflow finishes, download the disk image, open it on another Mac, and
    check that the previous version offers the update.
 
-To build a signed release locally, set `DEVELOPMENT_TEAM`, `NOTARY_KEY_PATH`,
-`NOTARY_KEY_ID`, `NOTARY_ISSUER_ID`, and `BUILD_NUMBER`, then run
-`./scripts/build-release.sh --signed`.
+## Build a signed release on your Mac
+
+After steps 1 to 3 of the setup:
+
+    DEVELOPMENT_TEAM=YOUR_TEAM_ID NOTARY_PROFILE=zeroblocker ./scripts/build-release.sh --signed
+
+Set `BUILD_NUMBER` too if you will publish it. An API key works in place of the profile:
+set `NOTARY_KEY_PATH`, `NOTARY_KEY_ID`, and `NOTARY_ISSUER_ID`. The script stops before
+building if the certificate, the credentials, or the Sparkle key is missing.
+
+Before notarizing, `./scripts/check-signing.sh APP_PATH TEAM_ID` checks the app, its seven
+extensions, and Sparkle for the Developer ID certificate, your team, the hardened runtime,
+and a secure timestamp. It also checks that the app and extensions use the team's App
+Group. Signed builds don't have the exception for `~/Library/Application Support` that
+builds without a team need, so they start with new settings.
+
+### Check the first notarized build in Safari
+
+Safari 18.4 and later
+[loads notarized web extensions](https://developer.apple.com/documentation/safari-release-notes/safari-18_4-release-notes)
+from outside the App Store. Apple's note doesn't mention content blockers. Before you
+promise either one, turn off "Allow unsigned extensions" on a Mac with Safari 18.4 or
+later, install the notarized disk image, and check that Safari lists all seven extensions,
+that they stay on after Safari restarts, and that ads are blocked.
 
 ## If a release fails
 

@@ -6,6 +6,13 @@ struct SettingsView: View {
 
     var body: some View {
         CardForm {
+            #if os(macOS)
+            Section {
+                LoginItemToggle()
+            } footer: {
+                Text("ZeroBlocker runs in the menu bar, with no Dock icon.")
+            }
+            #endif
             Section {
                 NavigationLink("Safari Extensions") { SafariExtensionsView() }
                 NavigationLink("Whitelist") { WhitelistView() }

@@ -28,6 +28,11 @@ You need Xcode (27 is used in development), Blood 0.0.25, and XcodeGen
    - ZeroBlocker Cookie (cookie notices and other annoyances)
    - ZeroBlocker Adult (adult sites)
 
+ZeroBlocker runs in the menu bar and has no Dock icon. Click the shield at the top of
+the screen to turn blocking on or off, update the lists, open the window, or quit.
+Opening the app again also shows the window. "Open at login" is in its settings and is
+off by default.
+
 Without a signing team the build is ad-hoc signed, and Safari hides its extensions.
 To show them, turn on "Show features for web developers" in Safari's Advanced
 settings, then "Allow unsigned extensions" in Developer settings. Safari resets
