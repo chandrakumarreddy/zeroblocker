@@ -70,13 +70,35 @@ const sound = one("#sound");
 const hero = one(".hero video");
 const visible = new Set();
 let isMoving = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+const blocked = new Set();
+const images = new Map();
 
 function start(video) {
   video.play().catch((error) => {
-    if (error.name !== "NotAllowedError" || video.muted) return;
+    if (error.name !== "NotAllowedError") return;
+    if (video.muted) blocked.add(video);
     video.muted = true;
     drawMotion();
   });
+}
+
+function showImage(video, isShown) {
+  if (isShown && !images.has(video)) {
+    const image = new Image();
+    image.className = "moving";
+    image.alt = video.ariaLabel;
+    image.src = video.querySelector("source").src;
+    images.set(video, image);
+    video.after(image);
+  }
+  if (images.has(video)) images.get(video).hidden = !isShown;
+  video.hidden = isShown;
+}
+
+function unlock() {
+  if (!blocked.size) return;
+  blocked.clear();
+  drawMotion();
 }
 
 function drawMotion() {
@@ -85,7 +107,9 @@ function drawMotion() {
   sound.ariaLabel = hero.muted ? "Turn sound on" : "Turn sound off";
   sound.classList.toggle("is-on", !hero.muted);
   for (const video of videos) {
-    if (isMoving && visible.has(video)) start(video);
+    const isActive = isMoving && visible.has(video.parentElement);
+    showImage(video, isActive && blocked.has(video));
+    if (isActive && !blocked.has(video)) start(video);
     else video.pause();
   }
 }
@@ -98,12 +122,13 @@ const watcher = new IntersectionObserver((entries) => {
   drawMotion();
 });
 
-for (const video of videos) watcher.observe(video);
+for (const video of videos) watcher.observe(video.parentElement);
 motion.hidden = false;
 motion.addEventListener("click", () => {
   isMoving = !isMoving;
   drawMotion();
 });
+addEventListener("click", unlock);
 
 sound.hidden = false;
 sound.addEventListener("click", () => {
