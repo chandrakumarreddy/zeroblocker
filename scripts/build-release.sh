@@ -124,10 +124,10 @@ build_macos() {
     fi
   else
     xcode -scheme ZeroBlockerHost_macOS -destination 'generic/platform=macOS' \
-      DEVELOPMENT_TEAM= CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- \
-      CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO ENABLE_HARDENED_RUNTIME=NO build
+      -archivePath "$WORK/app.xcarchive" DEVELOPMENT_TEAM= CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- \
+      CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO ENABLE_HARDENED_RUNTIME=NO archive
     mkdir -p "$WORK/export"
-    ditto "$DERIVED/Build/Products/Release/ZeroBlocker.app" "$app"
+    ditto "$WORK/app.xcarchive/Products/Applications/ZeroBlocker.app" "$app"
   fi
   codesign --verify --deep --strict "$app"
   ./scripts/check-free-build.sh "$app"

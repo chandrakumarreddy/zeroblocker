@@ -141,6 +141,12 @@ final class AdvancedListTests: XCTestCase {
         XCTAssertEqual(FilterSource.regions(languages: ["ta"], country: nil), ["India and South Asia"])
     }
 
+    func testMacBuildsWithoutATeamShareAFolderOutsideTheAppGroup() throws {
+        let folder = try XCTUnwrap(SharedFolder.url(group: ".example.zeroblocker"))
+        XCTAssertTrue(folder.path.hasSuffix("/Library/Application Support/example.zeroblocker"))
+        XCTAssertFalse(folder.path.contains("/Containers/"))
+    }
+
     func testSettingsAreSavedWhenTheSharedFolderIsNotWritable() throws {
         let parent = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer {

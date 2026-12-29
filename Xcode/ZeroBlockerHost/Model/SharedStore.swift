@@ -7,12 +7,8 @@ struct SharedStore: Sendable {
     private var preferencesURL: URL { directory.appendingPathComponent("preferences.json") }
 
     init() {
-        let group = Bundle.main.object(forInfoDictionaryKey: "AppGroupIdentifier") as? String
-        let container = group.flatMap {
-            FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: $0)
-        }
         self.init(
-            container: container,
+            container: SharedFolder.url,
             fallback: URL.applicationSupportDirectory.appendingPathComponent("ZeroBlocker")
         )
     }

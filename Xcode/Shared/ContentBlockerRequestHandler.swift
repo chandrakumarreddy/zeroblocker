@@ -14,11 +14,8 @@ final class ContentBlockerRequestHandler: NSObject, NSExtensionRequestHandling {
     }
 
     private func sharedRulesURL() -> URL? {
-        guard let group = Bundle.main.object(forInfoDictionaryKey: "AppGroupIdentifier") as? String,
-              let name = Bundle.main.object(forInfoDictionaryKey: "RulesFileName") as? String,
-              let url = FileManager.default
-                  .containerURL(forSecurityApplicationGroupIdentifier: group)?
-                  .appendingPathComponent(name),
+        guard let name = Bundle.main.object(forInfoDictionaryKey: "RulesFileName") as? String,
+              let url = SharedFolder.url?.appendingPathComponent(name),
               FileManager.default.isReadableFile(atPath: url.path)
         else {
             return nil
