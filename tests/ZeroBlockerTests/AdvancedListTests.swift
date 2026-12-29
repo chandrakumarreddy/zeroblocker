@@ -126,6 +126,25 @@ final class AdvancedListTests: XCTestCase {
         XCTAssertEqual(try store.loadPreferences(), preferences)
     }
 
+    func testSettingsAreSavedWhenTheSharedFolderIsNotWritable() throws {
+        let parent = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: parent.path)
+            try? FileManager.default.removeItem(at: parent)
+        }
+        let locked = parent.appending(path: "locked")
+        try FileManager.default.createDirectory(at: locked, withIntermediateDirectories: true)
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: locked.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: locked.path) }
+        for container in [locked, locked.appending(path: "group")] {
+            let store = SharedStore(container: container, fallback: parent.appending(path: "own"))
+            XCTAssertFalse(store.isShared)
+            XCTAssertNoThrow(try store.save(Preferences()))
+        }
+        let shared = SharedStore(container: parent.appending(path: "group"), fallback: parent.appending(path: "own"))
+        XCTAssertTrue(shared.isShared)
+    }
+
     func testSyncNeverSendsOrChangesLists() throws {
         var list = try AdvancedList(name: "Private list", text: rule)
         list.trust()

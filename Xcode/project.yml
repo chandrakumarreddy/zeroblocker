@@ -11,6 +11,16 @@ options:
 configFiles:
   Debug: Config/App.xcconfig
   Release: Config/App.xcconfig
+settings:
+  configs:
+    Release:
+      SWIFT_OPTIMIZATION_LEVEL: -Osize
+      SWIFT_LTO: YES
+      LLVM_LTO: YES
+      DEAD_CODE_STRIPPING: YES
+      DEPLOYMENT_POSTPROCESSING: YES
+      STRIP_STYLE: all
+      COPY_PHASE_STRIP: YES
 packages:
   SafariCore:
     path: ../swift/SafariCore
@@ -78,6 +88,10 @@ targets:
       - target: ContentBlockerAnnoyances_${platform}
       - target: ContentBlockerAdult_${platform}
       - target: WebExtension_${platform}
+    postBuildScripts:
+      - name: Trim Sparkle
+        path: ../scripts/trim-sparkle.sh
+        basedOnDependencyAnalysis: false
     scheme: {}
   ZeroBlockerTests:
     type: bundle.unit-test
@@ -129,6 +143,7 @@ targets:
     sources:
       - path: WebExtension
       - path: ZeroBlockerHost/Model
+        excludes: [AdblockParser.swift, AdvancedListContent.swift, FilterCompiler.swift, FilterLibrary.swift, FilterUpdater.swift, RuleCheck.swift, RuleMatcher.swift, RuleVerifier.swift]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).web-extension

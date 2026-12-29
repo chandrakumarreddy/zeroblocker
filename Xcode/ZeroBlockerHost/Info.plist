@@ -4,6 +4,14 @@
 <dict>
   <key>AppGroupIdentifier</key>
   <string>$(APP_GROUP_ID)</string>
+  <key>BGTaskSchedulerPermittedIdentifiers</key>
+  <array>
+    <string>$(APP_BUNDLE_ID).update</string>
+  </array>
+  <key>UIBackgroundModes</key>
+  <array>
+    <string>processing</string>
+  </array>
   <key>CFBundleURLTypes</key>
   <array>
     <dict>

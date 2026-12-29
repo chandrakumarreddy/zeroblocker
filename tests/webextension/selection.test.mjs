@@ -4,7 +4,7 @@ import { page, read } from "./support.mjs";
 
 const target = page();
 target.run(read("selection.js"));
-const { pageHost, selectScriptlets, builtInScripts, addMatches, emptyTabState } = target.context;
+const { pageHost, selectScriptlets, builtInScripts, addMatches, badgeText, emptyTabState } = target.context;
 const entry = (name, domains, excludedDomains = []) => ({ name, domains, excludedDomains });
 const names = (host, ...entries) => selectScriptlets(host, entries).map(({ name }) => name);
 
@@ -33,20 +33,31 @@ test("a wildcard suffix covers country domains but not other sites", () => {
 });
 
 test("built-in scripts follow protection, whitelist and the opt-in setting", () => {
-  const settings = { isProtectionOn: true, whitelist: ["site.example"], blocksVideoAds: true };
+  const settings = {
+    isProtectionOn: true, whitelist: ["site.example"], adsAllowed: ["x.com"], blocksYouTubeAds: true, blocksXAds: true,
+  };
   const ids = (...values) => Array.from(builtInScripts(...values), ({ id }) => id);
-  assert.deepEqual(ids(settings, false), ["youtube"]);
-  assert.deepEqual(ids({ ...settings, blocksVideoAds: false }, true), ["fingerprint"]);
+  assert.deepEqual(ids(settings, false), ["youtube", "x"]);
+  assert.deepEqual(ids({ ...settings, blocksYouTubeAds: false }, true), ["x", "fingerprint"]);
   assert.deepEqual(ids({ ...settings, isProtectionOn: false }, true), []);
-  assert.deepEqual([...builtInScripts(settings, false)[0].excludeMatches], ["*://*.site.example/*"]);
+  const [, x, fingerprint] = builtInScripts(settings, true);
+  assert.deepEqual([...x.excludeMatches], ["*://*.site.example/*", "*://*.x.com/*"]);
+  assert.deepEqual([...fingerprint.excludeMatches], ["*://*.site.example/*"]);
 });
 
-test("matches are counted per host and category", () => {
+test("matches are counted per category and repeated addresses are listed once", () => {
   const state = addMatches(emptyTabState(), [
-    { host: "a.example", category: "ads" },
-    { host: "a.example", category: "ads" },
-    { host: "b.example", category: "privacy" },
+    { url: "https://a.example/1", category: "ads" },
+    { url: "https://a.example/1", category: "ads" },
+    { url: "https://b.example/2", category: "privacy" },
   ]);
   assert.equal(state.count, 3);
-  assert.equal(JSON.stringify(state.categories), `{"ads":{"a.example":2},"privacy":{"b.example":1}}`);
+  assert.deepEqual(JSON.parse(JSON.stringify(state.categories)), {
+    ads: { count: 2, urls: ["https://a.example/1"] },
+    privacy: { count: 1, urls: ["https://b.example/2"] },
+  });
+});
+
+test("the badge is empty at zero and capped for large counts", () => {
+  assert.deepEqual([0, 7, 999, 1000].map(badgeText), ["", "7", "999", "999+"]);
 });

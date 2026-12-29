@@ -10,7 +10,7 @@ struct InAppTrackingView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        Form {
+        CardForm {
             if controller.isAvailable {
                 filter
                 list
@@ -22,7 +22,6 @@ struct InAppTrackingView: View {
                 }
             }
         }
-        .formStyle(.grouped)
         .navigationTitle("In-App Tracking")
         .task(id: scenePhase) {
             if scenePhase == .active { await controller.refresh() }
@@ -174,7 +173,7 @@ private struct PauseForAppView: View {
     ]
 
     var body: some View {
-        Form {
+        CardForm {
             Section {
                 ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
                     Label(step, systemImage: "\(index + 1).circle")
@@ -191,7 +190,6 @@ private struct PauseForAppView: View {
                 )
             }
         }
-        .formStyle(.grouped)
         .navigationTitle("Pause for an App")
     }
 }

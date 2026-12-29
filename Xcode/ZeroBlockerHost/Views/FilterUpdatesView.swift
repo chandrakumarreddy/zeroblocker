@@ -5,7 +5,7 @@ struct FilterUpdatesView: View {
 
     var body: some View {
         let sources = model.sources(for: model.preferences)
-        Form {
+        CardForm {
             Section {
                 Button("Update Now") { Task { await model.updateLists(force: true) } }
                     .disabled(model.activity != nil || sources.isEmpty)
@@ -19,7 +19,6 @@ struct FilterUpdatesView: View {
                 NavigationLink("Regional Lists") { RegionalListsView() }
             }
         }
-        .formStyle(.grouped)
         .navigationTitle("Filter Updates")
     }
 }
@@ -57,7 +56,7 @@ struct RegionalListsView: View {
 
     var body: some View {
         @Bindable var model = model
-        Form {
+        CardForm {
             Section {
                 Toggle("Regional ads", isOn: $model.preferences.subcategories.contains(.regionalAds))
                 Toggle("Regional trackers", isOn: $model.preferences.subcategories.contains(.regionalTrackers))
@@ -79,7 +78,6 @@ struct RegionalListsView: View {
                 Text("Lists that match your device languages are chosen first.")
             }
         }
-        .formStyle(.grouped)
         .navigationTitle("Regional Lists")
     }
 
@@ -96,7 +94,7 @@ struct TrackerCoverageView: View {
         let count = model.count(.privacy)
         let loaded = Category.privacy.blockers.reduce(0) { $0 + (model.blockerCounts[$1] ?? 0) }
         let omitted = Category.privacy.blockers.reduce(0) { $0 + (model.omitted[$1] ?? 0) }
-        Form {
+        CardForm {
             Section {
                 LabeledContent("Tracker rules", value: count, format: .number)
                 ProgressView(value: Double(min(count, target)), total: Double(target))
@@ -119,7 +117,6 @@ struct TrackerCoverageView: View {
                 }
             }
         }
-        .formStyle(.grouped)
         .navigationTitle("Tracker Coverage")
     }
 }

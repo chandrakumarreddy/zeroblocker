@@ -42,6 +42,7 @@ struct OnboardingView: View {
         }
         .padding(.vertical, 32)
         .padding(.horizontal)
+        .pageBackground()
     }
 
     @ViewBuilder private var welcome: some View {
@@ -92,7 +93,7 @@ struct OnboardingView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding()
-        .background(.quinary, in: .rect(cornerRadius: 12))
+        .card()
         .accessibilityElement(children: .combine)
     }
 }

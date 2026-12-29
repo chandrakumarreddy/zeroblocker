@@ -4,6 +4,31 @@ final class PreferencesMergeTests: XCTestCase {
     private let early = Date(timeIntervalSinceReferenceDate: 1_000)
     private let late = Date(timeIntervalSinceReferenceDate: 2_000)
 
+    func testAdsOnlySitesAndSiteSwitchesMergeAndSurviveOlderDevices() throws {
+        let now = Date(timeIntervalSince1970: 1)
+        let base = SyncDocument(Preferences(), now: now)
+        var phone = Preferences(), mac = Preferences()
+        phone.setWhitelisted(true, host: "phone.example", keepsTrackers: true)
+        phone.blocksXAds = false
+        phone.usesCustomRules = false
+        mac.setWhitelisted(true, host: "mac.example", keepsTrackers: true)
+        let merged = PreferencesMerge.merge(
+            base: base, local: SyncDocument(phone, now: now), remote: SyncDocument(mac, now: now)
+        )
+        let result = merged.applied(to: mac)
+        XCTAssertEqual(result.adsAllowed, ["mac.example", "phone.example"])
+        XCTAssertFalse(result.blocksXAds)
+        XCTAssertFalse(result.usesCustomRules)
+
+        var fields = try XCTUnwrap(JSONSerialization.jsonObject(with: base.encoded()) as? [String: Any])
+        fields["adsAllowed"] = nil
+        let older = try SyncValidation.document(
+            from: JSONSerialization.data(withJSONObject: fields), base: nil, now: now
+        )
+        let kept = PreferencesMerge.merge(base: base, local: SyncDocument(phone, now: now), remote: older)
+        XCTAssertEqual(kept.applied(to: phone).adsAllowed, ["phone.example"])
+    }
+
     func testFirstSyncKeepsEverythingFromBothDevices() {
         var phone = Preferences(), mac = Preferences()
         phone.customRules = [CustomRule(value: "phone")]

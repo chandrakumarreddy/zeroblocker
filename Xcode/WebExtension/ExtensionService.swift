@@ -13,17 +13,21 @@ enum HostMatch {
 }
 
 enum ExtensionReply: Sendable {
-    case page(isActive: Bool, revision: String, scriptlets: [Scriptlet])
-    case settings(isProtectionOn: Bool, whitelist: [String], blocksVideoAds: Bool, revision: String)
-    case site(host: String, isProtectionOn: Bool, isWhitelisted: Bool)
+    case page(isActive: Bool, allowsAds: Bool, revision: String, scriptlets: [Scriptlet])
+    case settings(
+        isProtectionOn: Bool, whitelist: [String], adsAllowed: [String],
+        blocksYouTubeAds: Bool, blocksXAds: Bool, revision: String
+    )
+    case site(host: String, isProtectionOn: Bool, isWhitelisted: Bool, keepsTrackers: Bool)
     case matches([BlockedRequestMatcher.Match])
     case done
 
     var message: [String: Any] {
         switch self {
-        case let .page(isActive, revision, scriptlets):
+        case let .page(isActive, allowsAds, revision, scriptlets):
             [
                 "isActive": isActive,
+                "allowsAds": allowsAds,
                 "revision": revision,
                 "scriptlets": scriptlets.map {
                     [
@@ -35,15 +39,22 @@ enum ExtensionReply: Sendable {
                     ] as [String: Any]
                 },
             ]
-        case let .settings(isProtectionOn, whitelist, blocksVideoAds, revision):
+        case let .settings(isProtectionOn, whitelist, adsAllowed, blocksYouTubeAds, blocksXAds, revision):
             [
                 "isProtectionOn": isProtectionOn,
                 "whitelist": whitelist,
-                "blocksVideoAds": blocksVideoAds,
+                "adsAllowed": adsAllowed,
+                "blocksYouTubeAds": blocksYouTubeAds,
+                "blocksXAds": blocksXAds,
                 "revision": revision,
             ]
-        case let .site(host, isProtectionOn, isWhitelisted):
-            ["host": host, "isProtectionOn": isProtectionOn, "isWhitelisted": isWhitelisted]
+        case let .site(host, isProtectionOn, isWhitelisted, keepsTrackers):
+            [
+                "host": host,
+                "isProtectionOn": isProtectionOn,
+                "isWhitelisted": isWhitelisted,
+                "keepsTrackers": keepsTrackers,
+            ]
         case let .matches(matches):
             ["matches": matches.map { ["url": $0.url, "host": $0.host, "category": $0.category] }]
         case .done:
@@ -60,6 +71,10 @@ actor ExtensionService {
 
     static let shared = ExtensionService(store: SharedStore())
 
+    private static let adSourceIDs = Set(
+        FilterSource.catalogue.filter { $0.subcategory.blocker.category == .ads }.map(\.id)
+    )
+
     private let store: SharedStore
     private var scriptlets: [Scriptlet] = []
     private var scriptletsRevision = ""
@@ -73,17 +88,23 @@ actor ExtensionService {
         case let .page(host, topHost):
             let preferences = try store.loadPreferences()
             let isActive = preferences.isProtectionOn && !preferences.isWhitelisted(topHost)
+            let allowsAds = preferences.allowsAds(on: topHost)
+            var scriptlets = isActive ? scriptlets(for: host, adding: preferences.trustedScriptlets) : []
+            if allowsAds { scriptlets.removeAll { Self.adSourceIDs.contains($0.sourceID) } }
             return .page(
                 isActive: isActive,
+                allowsAds: allowsAds,
                 revision: revision,
-                scriptlets: isActive ? scriptlets(for: host, adding: preferences.trustedScriptlets) : []
+                scriptlets: scriptlets
             )
         case .settings:
             let preferences = try store.loadPreferences()
             return .settings(
                 isProtectionOn: preferences.isProtectionOn,
                 whitelist: preferences.whitelist,
-                blocksVideoAds: preferences.categories.contains(.ads) && preferences.subcategories.contains(.videoAds),
+                adsAllowed: preferences.adsAllowed ?? [],
+                blocksYouTubeAds: preferences.categories.contains(.ads) && preferences.blocksYouTubeAds,
+                blocksXAds: preferences.categories.contains(.ads) && preferences.blocksXAds,
                 revision: revision
             )
         case let .site(host):
@@ -91,12 +112,15 @@ actor ExtensionService {
             return .site(
                 host: host,
                 isProtectionOn: preferences.isProtectionOn,
-                isWhitelisted: preferences.isWhitelisted(host)
+                isWhitelisted: preferences.allowsAds(on: host),
+                keepsTrackers: preferences.allowsAds(on: host) && !preferences.isWhitelisted(host)
             )
         case let .match(topHost, urls):
             let preferences = try store.loadPreferences()
             guard preferences.isProtectionOn, !preferences.isWhitelisted(topHost) else { return .matches([]) }
-            return .matches(BlockedRequestMatcher(directory: store.directory).matches(for: urls, topHost: topHost))
+            let matches = BlockedRequestMatcher(directory: store.directory).matches(for: urls, topHost: topHost)
+            let allowsAds = preferences.allowsAds(on: topHost)
+            return .matches(matches.filter { !allowsAds || $0.category != Category.ads.rawValue })
         case let .log(items):
             try ScriptletLog(directory: store.directory).append(items)
             return .done
@@ -105,20 +129,19 @@ actor ExtensionService {
         }
     }
 
-    func setWhitelisted(_ isWhitelisted: Bool, host: String) throws -> WhitelistChange {
+    func setWhitelisted(_ isWhitelisted: Bool, host: String, keepsTrackers: Bool) throws -> WhitelistChange {
         var preferences = try store.loadPreferences()
-        guard preferences.isWhitelisted(host) != isWhitelisted else {
-            return WhitelistChange(changedBlockers: [], isComplete: true)
-        }
-        let old = preferences.whitelist
-        preferences.setWhitelisted(isWhitelisted, host: host)
+        let old = preferences
+        preferences.setWhitelisted(isWhitelisted, host: host, keepsTrackers: keepsTrackers)
+        guard preferences != old else { return WhitelistChange(changedBlockers: [], isComplete: true) }
         try store.save(preferences)
         guard preferences.isProtectionOn else {
             return WhitelistChange(changedBlockers: [], isComplete: true)
         }
         let writer = WhitelistWriter(directory: store.directory)
-        let results = ContentBlocker.allCases.map {
-            ($0, writer.update($0, from: old, to: preferences.whitelist))
+        let results = ContentBlocker.allCases.compactMap { blocker -> (ContentBlocker, WhitelistWriter.Result)? in
+            let lists = (old: old.whitelist(for: blocker), new: preferences.whitelist(for: blocker))
+            return lists.old == lists.new ? nil : (blocker, writer.update(blocker, from: lists.old, to: lists.new))
         }
         return WhitelistChange(
             changedBlockers: results.filter { $0.1 == .changed }.map(\.0),

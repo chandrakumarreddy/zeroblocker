@@ -113,14 +113,18 @@ final class AppModel {
         }
     }
 
-    func setWhitelisted(_ isWhitelisted: Bool, host: String) {
-        let old = preferences.whitelist
-        preferences.setWhitelisted(isWhitelisted, host: host)
-        guard preferences.whitelist != old, preferences.isProtectionOn else { return }
+    func setWhitelisted(_ isWhitelisted: Bool, host: String, keepsTrackers: Bool = false) {
+        let old = preferences
+        preferences.setWhitelisted(isWhitelisted, host: host, keepsTrackers: keepsTrackers)
+        guard preferences != old, preferences.isProtectionOn else { return }
         let writer = WhitelistWriter(directory: store.directory)
-        for blocker in ContentBlocker.allCases
-            where writer.update(blocker, from: old, to: preferences.whitelist) == .changed {
-            guard let data = store.rules(for: blocker) else { continue }
+        for blocker in ContentBlocker.allCases {
+            let lists = (old: old.whitelist(for: blocker), new: preferences.whitelist(for: blocker))
+            guard lists.old != lists.new, writer.update(blocker, from: lists.old, to: lists.new) == .changed,
+                  let data = store.rules(for: blocker)
+            else {
+                continue
+            }
             Task { await reloadSafari(blocker, with: data) }
         }
     }
@@ -138,6 +142,8 @@ final class AppModel {
         apply(downloads: true, force: force)
         await applying?.value
     }
+
+    var nextCheck: Date { lastCheck.addingTimeInterval(FilterUpdater.checkInterval) }
 
     func files(for preferences: Preferences) async throws -> RuleFiles {
         try await library.files(for: preferences)

@@ -6,7 +6,7 @@ enum ExtensionRequest: Equatable, Sendable {
     case settings
     case page(host: String, topHost: String)
     case site(host: String)
-    case setWhitelisted(host: String, isWhitelisted: Bool)
+    case setWhitelisted(host: String, isWhitelisted: Bool, keepsTrackers: Bool)
     case match(topHost: String, urls: [String])
     case log([ScriptletLog.Item])
 
@@ -32,7 +32,8 @@ enum ExtensionRequest: Equatable, Sendable {
             self = .site(host: host)
         case "setWhitelisted":
             guard let host = normalizedHost("host"), let isWhitelisted = message["isWhitelisted"] as? Bool else { return nil }
-            self = .setWhitelisted(host: host, isWhitelisted: isWhitelisted)
+            let keepsTrackers = message["keepsTrackers"] as? Bool ?? false
+            self = .setWhitelisted(host: host, isWhitelisted: isWhitelisted, keepsTrackers: keepsTrackers)
         case "match":
             guard let topHost = normalizedHost("topHost"), let urls = message["urls"] as? [String],
                   urls.count <= 200, urls.allSatisfy({ $0.utf8.count <= 4096 })

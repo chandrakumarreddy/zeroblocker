@@ -13,6 +13,22 @@ final class RuleBuilderTests: XCTestCase {
         XCTAssertEqual(preferences.whitelist, ["other.example"])
     }
 
+    func testAllowingAdsKeepsTrackerRulesOnTheSite() {
+        var preferences = Preferences()
+        preferences.setWhitelisted(true, host: "example.com", keepsTrackers: true)
+        XCTAssertTrue(preferences.allowsAds(on: "m.example.com"))
+        XCTAssertFalse(preferences.isWhitelisted("example.com"))
+        for blocker in ContentBlocker.allCases {
+            XCTAssertEqual(preferences.whitelist(for: blocker), blocker == .ads ? ["example.com"] : [], blocker.name)
+        }
+        preferences.setWhitelisted(true, host: "example.com")
+        XCTAssertEqual(preferences.whitelist(for: .privacyA), ["example.com"])
+        XCTAssertNil(preferences.adsAllowed)
+        preferences.setWhitelisted(true, host: "example.com", keepsTrackers: true)
+        preferences.setWhitelisted(false, host: "example.com")
+        XCTAssertFalse(preferences.allowsAds(on: "example.com"))
+    }
+
     private var builder: RuleBuilder!
     private var everything = Preferences()
 
@@ -21,6 +37,17 @@ final class RuleBuilderTests: XCTestCase {
         builder = try RuleBuilder(starter: Data(contentsOf: url))
         everything.categories = Set(Category.allCases)
         everything.subcategories = Set(Subcategory.allCases)
+    }
+
+    func testTurningCustomRulesOffKeepsThemButLeavesThemOutOfTheRules() throws {
+        var preferences = everything
+        preferences.customRules = [CustomRule(value: "/custom-ad")]
+        let on = builder.rules(for: .ads, in: preferences)
+        preferences.usesCustomRules = false
+        let off = builder.rules(for: .ads, in: preferences)
+        XCTAssertEqual(on.count, off.count + 1)
+        XCTAssertFalse(String(decoding: try RuleBuilder.encoded(off), as: UTF8.self).contains("custom-ad"))
+        XCTAssertEqual(preferences.customRules.count, 1)
     }
 
     func testWebKitCompilesEveryBlocker() async throws {

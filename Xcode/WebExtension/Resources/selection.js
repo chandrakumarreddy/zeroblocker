@@ -32,33 +32,44 @@ function emptyTabState() {
 }
 
 function addMatches(state, matches) {
-  for (const { host, category } of matches) {
-    const hosts = (state.categories[category] ??= {});
-    hosts[host] = (hosts[host] ?? 0) + 1;
+  for (const { url, category } of matches) {
+    const group = (state.categories[category] ??= { count: 0, urls: [] });
+    group.count += 1;
     state.count += 1;
+    const shown = url.slice(0, 500);
+    if (group.urls.length < 100 && !group.urls.includes(shown)) group.urls.push(shown);
   }
   return state;
 }
+
+function badgeText(count) {
+  if (!count) return "";
+  return count > 999 ? "999+" : String(count);
+}
+
+const siteScripts = [
+  { id: "youtube", setting: "blocksYouTubeAds", hosts: ["youtube.com", "youtube-nocookie.com"] },
+  { id: "x", setting: "blocksXAds", hosts: ["x.com", "twitter.com"] },
+];
 
 function whitelistPattern(host) {
   return /^[\d.]+$/.test(host) ? `*://${host}/*` : `*://*.${host}/*`;
 }
 
-function builtInScripts({ isProtectionOn, whitelist, blocksVideoAds }, isFingerprintingOn) {
-  if (!isProtectionOn) return [];
-  const excludeMatches = whitelist.map(whitelistPattern);
-  const common = {
+function builtInScripts(settings, isFingerprintingOn) {
+  if (!settings.isProtectionOn) return [];
+  const script = (id, matches, excluded) => ({
+    id,
+    js: [`${id}.js`],
+    matches,
     runAt: "document_start",
     world: "MAIN",
-    ...(excludeMatches.length > 0 && { excludeMatches }),
-  };
+    ...(excluded.length > 0 && { excludeMatches: excluded.map(whitelistPattern) }),
+  });
   return [
-    blocksVideoAds && {
-      id: "youtube",
-      js: ["youtube.js"],
-      matches: ["*://*.youtube.com/*", "*://*.youtube-nocookie.com/*"],
-      ...common,
-    },
-    isFingerprintingOn && { id: "fingerprint", js: ["fingerprint.js"], matches: ["*://*/*"], ...common },
-  ].filter(Boolean);
+    ...siteScripts
+      .filter(({ setting }) => settings[setting])
+      .map(({ id, hosts }) => script(id, hosts.map(whitelistPattern), [...settings.whitelist, ...settings.adsAllowed])),
+    ...(isFingerprintingOn ? [script("fingerprint", ["*://*/*"], settings.whitelist)] : []),
+  ];
 }
