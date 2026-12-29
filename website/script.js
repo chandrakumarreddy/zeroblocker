@@ -1,38 +1,46 @@
-const switches = [...document.querySelectorAll("#demo input")];
-const parts = [...document.querySelectorAll("#demo [data-kind]")];
+const all = (selector) => [...document.querySelectorAll(selector)];
+const one = (selector) => document.querySelector(selector);
+
+const switches = all(".controls input");
+const junk = all(".junk");
 
 function drawDemo() {
   const on = switches.filter((input) => input.checked);
   const names = on.map((input) => input.name);
-  const total = on.reduce((sum, input) => sum + Number(input.dataset.items), 0);
-  for (const part of parts) part.classList.toggle("off", names.includes(part.dataset.kind));
-  document.querySelector("#blocked").textContent = `Blocked on this page: ${total}`;
+  for (const part of junk) part.classList.toggle("gone", names.includes(part.dataset.kind));
+  one("#blocked b").textContent = on.reduce((sum, input) => sum + Number(input.dataset.items), 0);
 }
 
 for (const input of switches) input.addEventListener("change", drawDemo);
 drawDemo();
 
-const answers = [...document.querySelectorAll("[data-block]")];
+const tabs = all(".tabs button");
 
-for (const answer of answers) {
-  answer.addEventListener("click", () => {
-    for (const other of answers) other.setAttribute("aria-pressed", String(other === answer));
-    const isBlocking = answer.dataset.block === "yes";
-    document.querySelector("#count").textContent = isBlocking
-      ? "Blocked on this page: 5"
-      : "ZeroBlocker is off on this site";
-    document.querySelector("#list").hidden = !isBlocking;
+for (const tab of tabs) {
+  tab.addEventListener("click", () => {
+    for (const other of tabs) other.setAttribute("aria-pressed", String(other === tab));
+    for (const shot of all(".shots img")) shot.hidden = shot.dataset.shot !== tab.dataset.shot;
   });
 }
 
-const copy = document.querySelector("#copy");
+function drawProgress() {
+  const root = document.documentElement;
+  const length = root.scrollHeight - innerHeight;
+  one(".progress").style.scale = `${length > 0 ? Math.min(1, scrollY / length) : 0} 1`;
+}
+
+addEventListener("scroll", drawProgress, { passive: true });
+addEventListener("resize", drawProgress);
+drawProgress();
+
+const copy = one("#copy");
 
 copy.addEventListener("click", async () => {
   try {
-    await navigator.clipboard.writeText(document.querySelector("#commands").textContent);
+    await navigator.clipboard.writeText(one("#commands").textContent);
     copy.textContent = "Copied";
   } catch {
-    getSelection().selectAllChildren(document.querySelector("#commands"));
+    getSelection().selectAllChildren(one("#commands"));
     copy.textContent = "Selected";
   }
   setTimeout(() => { copy.textContent = "Copy"; }, 2000);
