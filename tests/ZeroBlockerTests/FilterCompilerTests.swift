@@ -246,6 +246,13 @@ final class FilterCompilerTests: XCTestCase {
         XCTAssertEqual(partial.rules[.privacyB]?.count, 12)
     }
 
+    func testExceptionsReachPrivacyBlockerWithoutListRules() {
+        let compilation = compile(input("||b.test^\n@@||tracker.test/ok", .adblock, .social))
+        let split = FilterCompiler.split(compilation, subcategories: [.trackers, .social], maximumRules: 50)
+        XCTAssertEqual(split.rules[.privacyA]?.map(\.action.type), ["ignore-previous-rules"])
+        XCTAssertEqual(split.rules[.privacyC] ?? [], [])
+    }
+
     func testAdsOverLimitAreTruncatedBeforeExceptions() {
         let text = (0..<9).map { "||a\($0).test^" }.joined(separator: "\n") + "\n@@||a0.test/ok"
         let split = FilterCompiler.split(compile(input(text)), subcategories: [.genericAds], maximumRules: 6)

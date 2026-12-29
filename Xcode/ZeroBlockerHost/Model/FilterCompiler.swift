@@ -577,8 +577,13 @@ extension FilterCompiler {
         func ending(_ blocker: ContentBlocker) -> [SafariRule] {
             unique((exceptions[blocker] ?? []) + (overrides[blocker] ?? []))
         }
+        func isSelected(_ blocker: ContentBlocker) -> Bool {
+            subcategories.contains { $0.blocker == blocker }
+        }
         for blocker in ContentBlocker.allCases where !privacyBlockers.contains(blocker) {
-            let part = Part(rules[blocker] ?? [], ending: ending(blocker), maximumRules: maximumRules)
+            let part = Part(
+                rules[blocker] ?? [], ending: ending(blocker), maximumRules: maximumRules, isSelected: isSelected(blocker)
+            )
             result.rules[blocker] = part.rules
             if part.rest.count > 0 { result.omitted[blocker] = part.rest.count }
         }
@@ -587,9 +592,13 @@ extension FilterCompiler {
         func privacyRules(_ blocker: ContentBlocker) -> [SafariRule] {
             (rules[blocker] ?? []).filter { $0.action.type != ignore } + hides
         }
-        let first = Part(privacyRules(.privacyA), ending: shared, maximumRules: maximumRules)
-        let second = Part(privacyRules(.privacyB), ending: shared, maximumRules: maximumRules)
-        let third = Part(first.rest + second.rest + hides, ending: shared, maximumRules: maximumRules)
+        let first = Part(
+            privacyRules(.privacyA), ending: shared, maximumRules: maximumRules, isSelected: isSelected(.privacyA)
+        )
+        let second = Part(
+            privacyRules(.privacyB), ending: shared, maximumRules: maximumRules, isSelected: isSelected(.privacyB)
+        )
+        let third = Part(first.rest + second.rest + hides, ending: shared, maximumRules: maximumRules, isSelected: false)
         result.rules[.privacyA] = first.rules
         result.rules[.privacyB] = second.rules
         result.rules[.privacyC] = third.rules
@@ -609,7 +618,7 @@ extension FilterCompiler {
         var rules: [SafariRule] = []
         var rest: [SafariRule] = []
 
-        init(_ all: [SafariRule], ending: [SafariRule], maximumRules: Int) {
+        init(_ all: [SafariRule], ending: [SafariRule], maximumRules: Int, isSelected: Bool) {
             var generic: [SafariRule] = []
             var hides: [SafariRule] = []
             var others: [SafariRule] = []
@@ -624,7 +633,7 @@ extension FilterCompiler {
             }
             if generic.isEmpty { hides = [] }
             let hasBlocks = ending.contains { $0.action.type != FilterCompiler.ignore }
-            if generic.isEmpty, others.isEmpty, !hasBlocks { return }
+            if generic.isEmpty, others.isEmpty, !hasBlocks, !isSelected { return }
             let capacity = maximumRules - hides.count - ending.count
             guard capacity >= 0 else {
                 rest = generic + others

@@ -2,23 +2,27 @@ import SwiftUI
 
 struct OnboardingView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var page = 0
     let finish: () -> Void
 
     var body: some View {
         VStack(spacing: 24) {
-            ScrollView {
-                VStack(spacing: 24) {
-                    switch page {
-                    case 0: welcome
-                    case 1: howItWorks
-                    default: activate
+            GeometryReader { proxy in
+                ScrollView {
+                    VStack(spacing: 24) {
+                        switch page {
+                        case 0: welcome
+                        case 1: howItWorks
+                        default: activate
+                        }
                     }
+                    .frame(maxWidth: 440)
+                    .padding()
+                    .frame(maxWidth: .infinity, minHeight: proxy.size.height)
                 }
-                .frame(maxWidth: 440)
-                .padding()
+                .id(page)
             }
-            .defaultScrollAnchor(.center)
             HStack(spacing: 8) {
                 ForEach(0..<3, id: \.self) { index in
                     Circle()
@@ -45,7 +49,7 @@ struct OnboardingView: View {
             .font(.system(size: 96))
             .foregroundStyle(.tint)
             .accessibilityHidden(true)
-        Text("ZeroBlocker").font(.largeTitle.bold())
+        Text("ZeroBlocker").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
         Text("Block ads, trackers, and annoyances in Safari.")
             .font(.title3)
             .multilineTextAlignment(.center)
@@ -53,7 +57,7 @@ struct OnboardingView: View {
     }
 
     @ViewBuilder private var howItWorks: some View {
-        Text("How it works").font(.title.bold())
+        Text("How it works").font(.title.bold()).accessibilityAddTraits(.isHeader)
         card("Content Blocker", "shield", "Safari blocks ads and trackers before they load.")
         card("Scripts", "curlybraces", "Handles ads that rules alone can't block.")
         #if os(iOS)
@@ -64,7 +68,7 @@ struct OnboardingView: View {
     }
 
     @ViewBuilder private var activate: some View {
-        Text("Activate in Safari").font(.title.bold())
+        Text("Activate in Safari").font(.title.bold()).accessibilityAddTraits(.isHeader)
         Text("Turn on every ZeroBlocker extension in \(SafariSettings.path).")
             .multilineTextAlignment(.center)
             .foregroundStyle(.secondary)
@@ -72,18 +76,21 @@ struct OnboardingView: View {
     }
 
     private func card(_ title: String, _ symbol: String, _ text: String) -> some View {
-        HStack(alignment: .top, spacing: 16) {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 16))
+        return layout {
             Image(systemName: symbol)
                 .font(.title2)
                 .foregroundStyle(.tint)
-                .frame(width: 32)
+                .frame(minWidth: 32)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(.headline)
                 Text(text).foregroundStyle(.secondary)
             }
-            Spacer(minLength: 0)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding()
         .background(.quinary, in: .rect(cornerRadius: 12))
         .accessibilityElement(children: .combine)

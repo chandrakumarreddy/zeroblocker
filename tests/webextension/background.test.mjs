@@ -22,6 +22,8 @@ function extension(pageReply = {}) {
   const session = area();
   const tab = { id: 7, url: "https://site.example/", incognito: false };
   let listener;
+  let update;
+  let close;
   const replies = {
     settings: { isProtectionOn: true, whitelist: [], blocksVideoAds: true, revision: "1" },
     page: { isActive: true, revision: "1", scriptlets: [], ...pageReply },
@@ -35,7 +37,7 @@ function extension(pageReply = {}) {
     runtime: {
       sendNativeMessage: async (_, message) => {
         sent.push(JSON.parse(JSON.stringify(message)));
-        return structuredClone(replies[message.name] ?? {});
+        return structuredClone((await replies[message.name]) ?? {});
       },
       onMessage: { addListener: (added) => (listener = added) },
       onInstalled: { addListener: (added) => (install = added) },
@@ -50,11 +52,16 @@ function extension(pageReply = {}) {
         return [{ result: { applied: [0], unsupported: 1 } }];
       },
     },
-    tabs: { query: async () => [tab], reload: async () => {}, onRemoved: event },
+    tabs: {
+      query: async () => [tab],
+      reload: async () => {},
+      onUpdated: { addListener: (added) => (update = added) },
+      onRemoved: { addListener: (added) => (close = added) },
+    },
   };
   const target = page({ browser, structuredClone, clearTimeout });
   for (const name of ["scriptlets.js", "selection.js", "background.js"]) target.run(read(name));
-  return { sent, injected, registered, session, tab, install: () => install(), receive: (message, sender) => listener(message, sender) };
+  return { sent, injected, registered, replies, session, tab, install: () => install(), update: (...values) => update(...values), close: (id) => close(id), receive: (message, sender) => listener(message, sender) };
 }
 
 const scriptlets = [
@@ -98,6 +105,37 @@ test("the popup shows the tab's count and a new page resets it", async () => {
   assert.equal((await receive({ name: "status" }, popup)).count, 0);
 });
 
+test("closing a tab or leaving for a page without a site removes its data", async () => {
+  const { session, tab, update, close, receive } = extension();
+  const block = () => receive({ name: "failed", urls: ["https://ads.example/a"] }, { tab, frameId: 0, url: tab.url });
+  await block();
+  close(tab.id);
+  await wait(1);
+  assert.deepEqual(session.values, {});
+  await block();
+  update(tab.id, { status: "loading" }, { ...tab, url: "about:blank" });
+  await wait(1);
+  assert.deepEqual(session.values, {});
+});
+
+test("a late answer for the previous page is not added to the new page", async () => {
+  const { replies, tab, close, session, receive } = extension();
+  const sender = { tab, frameId: 0, url: tab.url };
+  const { match } = replies;
+  const late = async (leave) => {
+    let answer;
+    replies.match = new Promise((resolve) => (answer = () => resolve(match)));
+    const counted = receive({ name: "failed", urls: ["https://ads.example/a"] }, sender);
+    await leave();
+    answer();
+    await counted;
+  };
+  await late(() => receive({ name: "page" }, sender));
+  assert.equal((await receive({ name: "status" }, popup)).count, 0);
+  await late(() => close(tab.id));
+  assert.deepEqual(session.values, {});
+});
+
 test("a web page cannot change the whitelist", async () => {
   const { sent, tab, receive } = extension();
   assert.equal(receive({ name: "setWhitelisted", isWhitelisted: true }, { tab, frameId: 0, url: tab.url }), undefined);
@@ -113,4 +151,15 @@ test("fingerprinting protection is on after install and stays off once turned of
   await install();
   assert.equal(registered.includes("fingerprint"), false);
   assert.equal((await receive({ name: "status" }, popup)).isFingerprintingOn, false);
+});
+
+test("a list that is no longer trusted does not run on the next page load", async () => {
+  const trusted = [{ ...scriptlets[0], sourceID: "advanced-1" }];
+  const { injected, replies, tab, receive } = extension({ scriptlets: trusted });
+  const sender = { tab, frameId: 0, url: tab.url };
+  await receive({ name: "page" }, sender);
+  assert.equal(injected.length, 1);
+  replies.page.scriptlets = [];
+  await receive({ name: "page" }, sender);
+  assert.equal(injected.length, 1);
 });

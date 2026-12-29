@@ -21,19 +21,15 @@
           <button id="no" type="button">No</button>
         </fieldset>
         <p id="count"></p>
-        <section id="trackers" aria-labelledby="trackers-title" hidden>
-          <h2 id="trackers-title">Trackers on this page</h2>
+        <p class="note">
+          This number is approximate. Safari does not tell ZeroBlocker what it blocked, so ZeroBlocker counts items
+          that did not load and match your filters. It resets when the page loads again.
+        </p>
+        <section id="trackers" aria-labelledby="trackers-title" tabindex="0" hidden>
+          <h2 id="trackers-title">What was blocked</h2>
           <div id="categories"></div>
         </section>
         <p id="unsupported" class="note" hidden></p>
-        <details>
-          <summary>What this number means</summary>
-          <p class="note">
-            Images, scripts and media that did not load and match a site in your active filters. Safari does not
-            report every blocked request to extensions, so the real number can be higher. It resets when the page
-            loads again.
-          </p>
-        </details>
       </section>
       <label class="option">
         <input id="fingerprinting" type="checkbox" role="switch" aria-describedby="fingerprinting-note" />

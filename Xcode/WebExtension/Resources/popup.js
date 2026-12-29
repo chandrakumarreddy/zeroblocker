@@ -14,9 +14,13 @@ function row(host, count) {
   const item = document.createElement("li");
   const name = document.createElement("span");
   const number = document.createElement("span");
+  const unit = document.createElement("span");
   name.textContent = host;
   number.textContent = count;
-  number.setAttribute("aria-label", `${count} blocked`);
+  number.className = "number";
+  unit.textContent = " blocked";
+  unit.className = "spoken";
+  number.append(unit);
   item.append(name, number);
   return item;
 }
@@ -25,10 +29,12 @@ function group(category, hosts) {
   const section = document.createElement("section");
   const title = document.createElement("h3");
   const list = document.createElement("ul");
-  title.textContent = names[category] ?? category;
+  const total = Object.values(hosts).reduce((sum, count) => sum + count, 0);
+  title.textContent = `${names[category]}: ${total}`;
+  list.setAttribute("role", "list");
   list.append(
     ...Object.entries(hosts)
-      .sort(([, first], [, second]) => second - first)
+      .sort(([firstHost, first], [secondHost, second]) => second - first || firstHost.localeCompare(secondHost))
       .map(([host, count]) => row(host, count)),
   );
   section.append(title, list);
@@ -67,7 +73,7 @@ function render(status) {
 }
 
 async function refresh() {
-  render(await send({ name: "status" }).catch(() => ({ page: "failed", isFingerprintingOn: false })));
+  render(await send({ name: "status" }).catch(() => ({ page: "failed", isFingerprintingOn: true })));
 }
 
 async function answer(isBlocking) {

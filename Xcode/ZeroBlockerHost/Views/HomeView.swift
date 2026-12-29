@@ -2,6 +2,7 @@ import SwiftUI
 
 struct HomeView: View {
     @Environment(AppModel.self) private var model
+    @State private var openCategory: Category?
 
     var body: some View {
         @Bindable var model = model
@@ -34,6 +35,7 @@ struct HomeView: View {
                     } label: {
                         CategoryRow(category: category)
                     }
+                    .accessibilityAction(named: "Open \(category.name)") { openCategory = category }
                 }
             }
             .disabled(!model.preferences.isProtectionOn)
@@ -49,6 +51,7 @@ struct HomeView: View {
         }
         .formStyle(.grouped)
         .navigationTitle("ZeroBlocker")
+        .navigationDestination(item: $openCategory) { CategoryView(category: $0) }
         .toolbar {
             NavigationLink {
                 SettingsView()
@@ -75,6 +78,7 @@ private struct CategoryRow: View {
                 }
             } icon: {
                 Image(systemName: category.symbol)
+                    .accessibilityHidden(true)
             }
         }
     }

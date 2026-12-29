@@ -76,7 +76,7 @@ actor ExtensionService {
             return .page(
                 isActive: isActive,
                 revision: revision,
-                scriptlets: isActive ? scriptlets(for: host) : []
+                scriptlets: isActive ? scriptlets(for: host, adding: preferences.trustedScriptlets) : []
             )
         case .settings:
             let preferences = try store.loadPreferences()
@@ -138,7 +138,7 @@ actor ExtensionService {
         return date?.timeIntervalSince1970 ?? 0
     }
 
-    private func scriptlets(for host: String) -> [Scriptlet] {
+    private func scriptlets(for host: String, adding trusted: [Scriptlet]) -> [Scriptlet] {
         let current = "\(modificationDate("scriptlets.json"))"
         if current != scriptletsRevision {
             let data = (try? Data(contentsOf: scriptletsURL)) ?? Data("[]".utf8)
@@ -146,6 +146,6 @@ actor ExtensionService {
             scriptletsRevision = current
         }
         let patterns = HostMatch.patterns(for: host)
-        return scriptlets.filter { $0.domains.isEmpty || $0.domains.contains(where: patterns.contains) }
+        return (scriptlets + trusted).filter { $0.domains.isEmpty || $0.domains.contains(where: patterns.contains) }
     }
 }
