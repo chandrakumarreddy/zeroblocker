@@ -41,7 +41,8 @@ function start(video) {
 function drawMotion() {
   motion.ariaLabel = isMoving ? "Pause motion" : "Play motion";
   motion.classList.toggle("is-paused", !isMoving);
-  sound.textContent = hero.muted ? "Turn sound on" : "Turn sound off";
+  sound.ariaLabel = hero.muted ? "Turn sound on" : "Turn sound off";
+  sound.classList.toggle("is-on", !hero.muted);
   for (const video of videos) {
     if (isMoving && visible.has(video)) start(video);
     else video.pause();
@@ -70,12 +71,9 @@ sound.addEventListener("click", () => {
   drawMotion();
 });
 
-function drawProgress() {
-  const root = document.documentElement;
-  const length = root.scrollHeight - innerHeight;
-  one(".progress").style.scale = `${length > 0 ? Math.min(1, scrollY / length) : 0} 1`;
+function drawNav() {
+  one(".nav").classList.toggle("is-clear", scrollY < 24);
 }
 
-addEventListener("scroll", drawProgress, { passive: true });
-addEventListener("resize", drawProgress);
-drawProgress();
+addEventListener("scroll", drawNav, { passive: true });
+drawNav();
