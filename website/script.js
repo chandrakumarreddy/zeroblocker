@@ -25,13 +25,25 @@ for (const tab of tabs) {
 
 const videos = all("video");
 const motion = one("#motion");
+const sound = one("#sound");
+const hero = one(".hero video");
 const visible = new Set();
 let isMoving = !matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+function start(video) {
+  video.play().catch((error) => {
+    if (error.name !== "NotAllowedError" || video.muted) return;
+    video.muted = true;
+    drawMotion();
+  });
+}
+
 function drawMotion() {
-  motion.textContent = isMoving ? "Pause motion" : "Play motion";
+  motion.ariaLabel = isMoving ? "Pause motion" : "Play motion";
+  motion.classList.toggle("is-paused", !isMoving);
+  sound.textContent = hero.muted ? "Turn sound on" : "Turn sound off";
   for (const video of videos) {
-    if (isMoving && visible.has(video)) video.play().catch(() => {});
+    if (isMoving && visible.has(video)) start(video);
     else video.pause();
   }
 }
@@ -48,6 +60,13 @@ for (const video of videos) watcher.observe(video);
 motion.hidden = false;
 motion.addEventListener("click", () => {
   isMoving = !isMoving;
+  drawMotion();
+});
+
+sound.hidden = false;
+sound.addEventListener("click", () => {
+  hero.muted = !hero.muted;
+  if (!hero.muted) isMoving = true;
   drawMotion();
 });
 
