@@ -27,7 +27,9 @@ ZeroBlocker registers eight app IDs, so a free Apple ID has room for only two mo
 Avoid changing the bundle ID.
 
 The app and its extensions share settings and rules through an App Group. If your
-account can't sign one, the blockers use the rules built into the app. The
+account can't sign one, the blockers on iPhone and iPad use only the few test rules built
+into the app. A Mac build without a team doesn't need one: it uses
+`~/Library/Application Support/<bundle ID>` instead. The
 [in-app filter](IN-APP-FILTER.md) is not part of the default project or of releases,
 because a free account can't sign it.
 

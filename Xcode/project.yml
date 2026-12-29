@@ -43,6 +43,7 @@ targetTemplates:
     templates: [Extension]
     sources:
       - path: Shared/ContentBlockerRequestHandler.swift
+      - path: Shared/SharedFolder.swift
       - path: ${target_name}
     settings:
       base:
@@ -56,6 +57,7 @@ targets:
     platform: [iOS, macOS, visionOS]
     sources:
       - path: ZeroBlockerHost
+      - path: Shared/SharedFolder.swift
       - path: InAppFilter/Core
       - path: WebExtension/ScriptletLog.swift
       - path: ../filters/starter.json
@@ -99,6 +101,7 @@ targets:
     sources:
       - path: ../tests/ZeroBlockerTests
       - path: ZeroBlockerHost/Model
+      - path: Shared/SharedFolder.swift
       - path: ZeroBlockerHost/Sync
         excludes: [SyncView.swift]
       - path: InAppFilter/Core
@@ -142,6 +145,7 @@ targets:
     templates: [Extension]
     sources:
       - path: WebExtension
+      - path: Shared/SharedFolder.swift
       - path: ZeroBlockerHost/Model
         excludes: [AdblockParser.swift, AdvancedListContent.swift, FilterCompiler.swift, FilterLibrary.swift, FilterUpdater.swift, RuleCheck.swift, RuleMatcher.swift, RuleVerifier.swift]
     settings:
