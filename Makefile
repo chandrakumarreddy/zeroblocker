@@ -14,13 +14,13 @@ project:
 mac: project
 	xcodebuild -quiet -project Xcode/ZeroBlocker.xcodeproj -scheme ZeroBlockerHost_macOS \
 		-configuration Release -destination 'generic/platform=macOS' \
-		-derivedDataPath build/DerivedData MARKETING_VERSION=$(VERSION) GIT_COMMIT=$(COMMIT) build
+		-derivedDataPath .build/DerivedData MARKETING_VERSION=$(VERSION) GIT_COMMIT=$(COMMIT) build
 	rm -rf build/ZeroBlocker.app
-	ditto build/DerivedData/Build/Products/Release/ZeroBlocker.app build/ZeroBlocker.app
+	ditto .build/DerivedData/Build/Products/Release/ZeroBlocker.app build/ZeroBlocker.app
 
 test: project
 	xcodebuild -quiet -project Xcode/ZeroBlocker.xcodeproj -scheme ZeroBlockerTests \
-		-destination 'platform=macOS,arch=arm64' -derivedDataPath build/DerivedData test
+		-destination 'platform=macOS,arch=arm64' -derivedDataPath .build/DerivedData test
 
 wasm:
 	./scripts/build-wasm.sh

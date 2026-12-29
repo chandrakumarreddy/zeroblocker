@@ -12,6 +12,19 @@ struct Preferences: Codable, Equatable, Sendable {
         guard isProtectionOn else { return [] }
         return subcategories.filter { categories.contains($0.blocker.category) }
     }
+
+    func isWhitelisted(_ host: String) -> Bool {
+        whitelist.contains { Domain.host(host, isWithin: $0) }
+    }
+
+    mutating func setWhitelisted(_ isWhitelisted: Bool, host: String) {
+        guard self.isWhitelisted(host) != isWhitelisted else { return }
+        if isWhitelisted {
+            whitelist.append(host)
+        } else {
+            whitelist.removeAll { Domain.host(host, isWithin: $0) }
+        }
+    }
 }
 
 struct CustomRule: Codable, Equatable, Identifiable, Sendable {
@@ -73,6 +86,10 @@ enum ResourceType: String, CaseIterable, Codable, Identifiable, Sendable {
 }
 
 enum Domain {
+    static func host(_ host: String, isWithin domain: String) -> Bool {
+        host == domain || host.hasSuffix(".\(domain)")
+    }
+
     static func normalized(_ input: String) -> String? {
         let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let host = URL(string: text.contains("://") ? text : "https://\(text)")?

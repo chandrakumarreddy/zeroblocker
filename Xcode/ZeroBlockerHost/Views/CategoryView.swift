@@ -12,7 +12,7 @@ struct CategoryView: View {
             Section {
                 Toggle(category.toggleTitle, isOn: $model.preferences.categories.contains(category))
             } footer: {
-                Text("\(model.count(category)) rules")
+                Text(model.hasCounts ? "\(model.count(category)) rules" : "Loading rules")
             }
             if category.subcategories.count > 1 {
                 Section("Subcategories") {
@@ -40,8 +40,9 @@ struct CategoryView: View {
     }
 
     private func detail(for subcategory: Subcategory) -> String {
+        guard model.preferences.subcategories.contains(subcategory) else { return "Off" }
         let count = model.count(subcategory)
-        return count == 0 ? "No rules yet" : "\(count) rules"
+        return count == 0 ? "No rules yet" : "\(count.formatted()) rules"
     }
 
     private func verify() async {

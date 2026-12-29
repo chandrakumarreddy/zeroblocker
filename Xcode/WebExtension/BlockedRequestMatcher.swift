@@ -141,7 +141,7 @@ struct BlockedRequestMatcher: Sendable {
         func matches(_ domains: [String]) -> Bool {
             domains.contains { domain in
                 guard domain.hasPrefix("*") else { return domain == topHost || domain == "www.\(topHost)" }
-                return HostMatch.host(topHost, isWithin: String(domain.dropFirst()))
+                return Domain.host(topHost, isWithin: String(domain.dropFirst()))
             }
         }
         if let domains = trigger.ifDomain, !matches(domains) { return false }

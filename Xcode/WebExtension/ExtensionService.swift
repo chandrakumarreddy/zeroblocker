@@ -1,10 +1,6 @@
 import Foundation
 
 enum HostMatch {
-    static func host(_ host: String, isWithin domain: String) -> Bool {
-        host == domain || host.hasSuffix(".\(domain)")
-    }
-
     static func patterns(for host: String) -> Set<String> {
         let labels = host.split(separator: ".")
         return labels.indices.reduce(into: []) { patterns, start in
@@ -115,11 +111,7 @@ actor ExtensionService {
             return WhitelistChange(changedBlockers: [], isComplete: true)
         }
         let old = preferences.whitelist
-        if isWhitelisted {
-            preferences.whitelist.append(host)
-        } else {
-            preferences.whitelist.removeAll { HostMatch.host(host, isWithin: $0) }
-        }
+        preferences.setWhitelisted(isWhitelisted, host: host)
         try store.save(preferences)
         guard preferences.isProtectionOn else {
             return WhitelistChange(changedBlockers: [], isComplete: true)
@@ -155,11 +147,5 @@ actor ExtensionService {
         }
         let patterns = HostMatch.patterns(for: host)
         return scriptlets.filter { $0.domains.isEmpty || $0.domains.contains(where: patterns.contains) }
-    }
-}
-
-private extension Preferences {
-    func isWhitelisted(_ host: String) -> Bool {
-        whitelist.contains { HostMatch.host(host, isWithin: $0) }
     }
 }

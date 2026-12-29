@@ -130,12 +130,29 @@ button {
   background: var(--accent);
 }
 
+fieldset {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  padding: 0 0 0.5rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+button[aria-pressed="false"],
 button.secondary {
   color: var(--accent);
   background: var(--surface);
 }
 
-button:disabled {
+fieldset:disabled {
   opacity: 0.6;
 }
 

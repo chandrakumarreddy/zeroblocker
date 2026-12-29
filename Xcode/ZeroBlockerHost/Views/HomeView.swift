@@ -69,7 +69,7 @@ private struct CategoryRow: View {
             Label {
                 VStack(alignment: .leading) {
                     Text(category.name)
-                    Text("\(model.count(category)) rules")
+                    Text(model.hasCounts ? "\(model.count(category)) rules" : "Loading rules")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }

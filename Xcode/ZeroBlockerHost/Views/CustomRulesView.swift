@@ -128,45 +128,57 @@ private struct RuleEditor: View {
 struct WhitelistView: View {
     @Environment(AppModel.self) private var model
     @State private var entry = ""
-    @State private var problem: String?
 
     var body: some View {
-        @Bindable var model = model
         Form {
             Section {
                 TextField("Website", text: $entry, prompt: Text("example.com"))
                     .plainTextInput()
-                    .onSubmit(add)
-                Button("Add Website", action: add).disabled(entry.isEmpty)
+                if let domain = Domain.normalized(entry) {
+                    BlockQuestion(domain: domain) { entry = "" }
+                }
             } footer: {
-                Text(problem ?? "ZeroBlocker does nothing on these websites and their subdomains.")
+                Text("Enter a website to choose. No turns ZeroBlocker off there and on its subdomains.")
             }
             Section {
-                ForEach(model.preferences.whitelist, id: \.self) { domain in
-                    Text(domain)
-                        .contextMenu {
-                            Button("Delete", role: .destructive) {
-                                model.preferences.whitelist.removeAll { $0 == domain }
-                            }
-                        }
-                }
-                .onDelete { model.preferences.whitelist.remove(atOffsets: $0) }
+                ForEach(savedDomains, id: \.self) { BlockQuestion(domain: $0) }
             }
         }
         .formStyle(.grouped)
         .navigationTitle("Whitelist")
     }
 
-    private func add() {
-        guard let domain = Domain.normalized(entry) else {
-            problem = "Enter a domain such as example.com."
-            return
+    private var savedDomains: [String] {
+        let typed = Domain.normalized(entry)
+        return model.preferences.whitelist.filter { $0 != typed }
+    }
+}
+
+private struct BlockQuestion: View {
+    @Environment(AppModel.self) private var model
+    let domain: String
+    var onAnswer: () -> Void = {}
+
+    var body: some View {
+        VStack(alignment: .leading) {
+            Text("Block ads on \(domain)?")
+                .accessibilityHidden(true)
+            Picker("Block ads on \(domain)?", selection: answer) {
+                Text("Yes").tag(true)
+                Text("No").tag(false)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
         }
-        if !model.preferences.whitelist.contains(domain) {
-            model.preferences.whitelist.append(domain)
+    }
+
+    private var answer: Binding<Bool> {
+        Binding {
+            !model.preferences.isWhitelisted(domain)
+        } set: {
+            model.setWhitelisted(!$0, host: domain)
+            onAnswer()
         }
-        entry = ""
-        problem = nil
     }
 }
 

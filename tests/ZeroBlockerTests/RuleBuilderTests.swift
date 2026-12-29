@@ -3,6 +3,16 @@ import XCTest
 
 @MainActor
 final class RuleBuilderTests: XCTestCase {
+    func testBlockingAWebsiteAgainAlsoRemovesItsParentDomain() {
+        var preferences = Preferences(whitelist: ["example.com", "other.example"])
+        XCTAssertTrue(preferences.isWhitelisted("m.example.com"))
+        XCTAssertFalse(preferences.isWhitelisted("notexample.com"))
+        preferences.setWhitelisted(true, host: "m.example.com")
+        XCTAssertEqual(preferences.whitelist, ["example.com", "other.example"])
+        preferences.setWhitelisted(false, host: "m.example.com")
+        XCTAssertEqual(preferences.whitelist, ["other.example"])
+    }
+
     private var builder: RuleBuilder!
     private var everything = Preferences()
 
@@ -25,6 +35,41 @@ final class RuleBuilderTests: XCTestCase {
                 try await RuleVerifier.verify(builder.rules(for: blocker, in: preferences))
             }
         }
+    }
+
+    func testQuickWhitelistChangeMatchesAFullRebuild() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = SharedStore(directory: directory, isShared: true)
+        let writer = WhitelistWriter(directory: directory)
+        for blocker in ContentBlocker.allCases {
+            everything.whitelist = []
+            try store.save(RuleBuilder.encoded(builder.rules(for: blocker, in: everything)), for: blocker)
+            for whitelist in [["example.com"], ["example.com", "other.example"], ["other.example"], []] {
+                XCTAssertEqual(writer.update(blocker, from: everything.whitelist, to: whitelist), .changed)
+                everything.whitelist = whitelist
+                XCTAssertEqual(
+                    store.rules(for: blocker),
+                    try RuleBuilder.encoded(builder.rules(for: blocker, in: everything))
+                )
+            }
+        }
+    }
+
+    func testBlockingAWebsiteAgainRemovesRepeatedWhitelistRules() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = SharedStore(directory: directory, isShared: true)
+        let writer = WhitelistWriter(directory: directory)
+        everything.whitelist = ["example.com"]
+        let rules = builder.rules(for: .ads, in: everything)
+        try store.save(RuleBuilder.encoded(rules + [XCTUnwrap(rules.last)]), for: .ads)
+        XCTAssertEqual(writer.update(.ads, from: ["example.com"], to: []), .changed)
+        everything.whitelist = []
+        XCTAssertEqual(
+            store.rules(for: .ads),
+            try RuleBuilder.encoded(builder.rules(for: .ads, in: everything))
+        )
     }
 
     func testVerifierRejectsAnInvalidPattern() async {

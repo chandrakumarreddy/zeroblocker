@@ -66,7 +66,7 @@ BUILD_NUMBER="${BUILD_NUMBER:-1}"
 BUNDLE_ID="$(sed -n 's/^APP_BUNDLE_ID = //p' Xcode/Config/App.xcconfig)"
 GROUP_ID="group.$BUNDLE_ID"
 IDENTITY="Developer ID Application"
-DERIVED="$ROOT/build/DerivedData"
+DERIVED="$ROOT/.build/DerivedData"
 OUT="$ROOT/build/release"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT

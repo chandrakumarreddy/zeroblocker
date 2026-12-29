@@ -36,6 +36,7 @@ final class AppModel {
     private(set) var lastUpdate = UserDefaults.standard.object(forKey: "lastUpdate") as? Date
     private(set) var activity: Activity?
     private(set) var summary = FilterSummary()
+    private(set) var hasCounts = false
     private(set) var statuses: [String: SourceStatus] = [:]
     private(set) var failures: [String: String] = [:]
     private(set) var blockerCounts: [ContentBlocker: Int] = [:]
@@ -111,6 +112,18 @@ final class AppModel {
         }
     }
 
+    func setWhitelisted(_ isWhitelisted: Bool, host: String) {
+        let old = preferences.whitelist
+        preferences.setWhitelisted(isWhitelisted, host: host)
+        guard preferences.whitelist != old, preferences.isProtectionOn else { return }
+        let writer = WhitelistWriter(directory: store.directory)
+        for blocker in ContentBlocker.allCases
+            where writer.update(blocker, from: old, to: preferences.whitelist) == .changed {
+            guard let data = store.rules(for: blocker) else { continue }
+            Task { await reloadSafari(blocker, with: data) }
+        }
+    }
+
     func refresh() async {
         if let saved = try? store.loadPreferences(), saved != preferences { preferences = saved }
         for blocker in ContentBlocker.allCases {
@@ -142,6 +155,7 @@ final class AppModel {
             await previous?.value
             defer { activity = nil }
             summary = await library.summary()
+            hasCounts = true
             statuses = await library.statuses()
             if summary.compiled == nil { await load() }
             let sources = sources(for: preferences)
@@ -163,14 +177,17 @@ final class AppModel {
 
     private func load() async {
         activity = .loading
+        let wanted = preferences
         do {
-            let result = try await library.files(for: preferences)
+            let result = try await library.files(for: wanted)
+            guard wanted == preferences else { return }
             blockerCounts = result.counts
             omitted = result.omitted
             try store.save(scriptlets: result.scriptlets)
             for blocker in ContentBlocker.allCases {
                 guard let data = result.files[blocker] else { continue }
                 await reload(blocker, with: data)
+                guard wanted == preferences else { return }
             }
         } catch {
             message = "The rules could not be prepared. \(error.localizedDescription)"
@@ -179,17 +196,29 @@ final class AppModel {
 
     private func reload(_ blocker: ContentBlocker, with data: Data) async {
         let digest = SHA256.hash(data: data).description
-        let key = "loaded.\(blocker.rawValue)"
-        guard UserDefaults.standard.string(forKey: key) != digest || store.rules(for: blocker) != data else { return }
+        guard UserDefaults.standard.string(forKey: loadedKey(blocker)) != digest || store.rules(for: blocker) != data
+        else { return }
         do {
             try store.save(data, for: blocker)
+            await reloadSafari(blocker, with: data)
+        } catch {
+            message = "The \(blocker.name) rules could not be saved. \(error.localizedDescription)"
+        }
+    }
+
+    private func loadedKey(_ blocker: ContentBlocker) -> String { "loaded.\(blocker.rawValue)" }
+
+    private func reloadSafari(_ blocker: ContentBlocker, with data: Data) async {
+        let key = loadedKey(blocker)
+        UserDefaults.standard.removeObject(forKey: key)
+        do {
             do {
-                try await SFContentBlockerManager.reloadContentBlocker(withIdentifier: blocker.bundleIdentifier)
+                try await blocker.reloadInSafari()
             } catch {
                 guard await isEnabled(blocker) else { return }
                 throw error
             }
-            UserDefaults.standard.set(digest, forKey: key)
+            UserDefaults.standard.set(SHA256.hash(data: data).description, forKey: key)
             lastUpdate = .now
             UserDefaults.standard.set(lastUpdate, forKey: "lastUpdate")
         } catch {

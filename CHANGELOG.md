@@ -2,7 +2,8 @@
 
 ## 0.1.0 (unreleased)
 
-- App for macOS, iOS, and visionOS with categories, custom rules, a whitelist, and settings.
+- App for macOS, iOS, and visionOS with categories, custom rules, and settings.
+- One question for each website, "Block ads on example.com?", with Yes or No in the Safari popup and the app.
 - Six content blockers: Ads, Privacy A, Privacy B, Privacy C, Annoyances, and Adult Content.
 - Filter lists downloaded from their publishers and compiled on the device.
 - Web extension with a popup, element hiding, and page scripts.

@@ -13,12 +13,14 @@ struct SettingsView: View {
             }
             Section {
                 #if os(iOS)
-                NavigationLink("In-App Tracking") {
-                    InAppTrackingView(lists: InAppSource.catalogue.map(\.option)) { option in
-                        guard let source = InAppSource.catalogue.first(where: { $0.id == option.id }) else {
-                            throw InAppFilterError.unavailable
+                if InAppFilterController.shared.isIncluded {
+                    NavigationLink("In-App Tracking") {
+                        InAppTrackingView(lists: InAppSource.catalogue.map(\.option)) { option in
+                            guard let source = InAppSource.catalogue.first(where: { $0.id == option.id }) else {
+                                throw InAppFilterError.unavailable
+                            }
+                            return try await model.data(for: source)
                         }
-                        return try await model.data(for: source)
                     }
                 }
                 #endif

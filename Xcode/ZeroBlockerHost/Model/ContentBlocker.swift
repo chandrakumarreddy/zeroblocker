@@ -1,4 +1,5 @@
 import Foundation
+import SafariServices
 
 enum ContentBlocker: String, CaseIterable, Identifiable, Sendable {
     case ads
@@ -33,7 +34,20 @@ enum ContentBlocker: String, CaseIterable, Identifiable, Sendable {
     var fileName: String { "\(rawValue).json" }
 
     var bundleIdentifier: String {
-        "\(Bundle.main.bundleIdentifier ?? "").\(rawValue)"
+        "\((Bundle.main.bundleIdentifier ?? "").replacing(/\.web-extension$/, with: "")).\(rawValue)"
+    }
+
+    @MainActor
+    func reloadInSafari() async throws {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
+            SFContentBlockerManager.reloadContentBlocker(withIdentifier: bundleIdentifier) { @Sendable error in
+                if let error {
+                    continuation.resume(throwing: error)
+                } else {
+                    continuation.resume()
+                }
+            }
+        }
     }
 }
 

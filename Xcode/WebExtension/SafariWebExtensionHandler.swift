@@ -43,14 +43,11 @@ final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
     }
 
     private static func reload(_ blockers: [ContentBlocker]) async -> Bool {
-        let hostIdentifier = (Bundle.main.bundleIdentifier ?? "").replacing(/\.web-extension$/, with: "")
-        return await withTaskGroup(of: Bool.self) { group in
+        await withTaskGroup(of: Bool.self) { group in
             for blocker in blockers {
                 group.addTask {
                     do {
-                        try await SFContentBlockerManager.reloadContentBlocker(
-                            withIdentifier: "\(hostIdentifier).\(blocker.rawValue)"
-                        )
+                        try await blocker.reloadInSafari()
                         return true
                     } catch {
                         return false

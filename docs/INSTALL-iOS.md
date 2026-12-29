@@ -13,8 +13,8 @@ account.
 | C | Re-sign the `.ipa` | AltStore, SideStore, or Sideloadly | 7 days with a free Apple ID |
 | D | TestFlight | Someone with a paid account to run it | 90 days per build |
 
-After installing, open Settings > Apps > Safari > Extensions and turn on the
-ZeroBlocker extensions. Before iOS 18, Safari is directly under Settings.
+After installing, open Settings > Apps > Safari > Extensions and turn on
+ZeroBlocker, Ads, Privacy A, Privacy B, Privacy C, Annoyances and Adult Content. Before iOS 18, Safari is directly under Settings.
 
 ## A. Build with a free Apple ID
 

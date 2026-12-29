@@ -143,7 +143,7 @@ jobs:
           fi
           ./scripts/make-appcast.sh --dmg "$DMG" --version "$VERSION" --build "$GITHUB_RUN_NUMBER" \
             --notes build/release/release-notes.md --output "$RUNNER_TEMP/feeds/appcast.xml" \
-            --sign-tool build/DerivedData/SourcePackages/artifacts/sparkle/Sparkle/bin/sign_update \
+            --sign-tool .build/DerivedData/SourcePackages/artifacts/sparkle/Sparkle/bin/sign_update \
             --public-key "$PUBLIC_KEY" ${PREVIOUS[@]+"${PREVIOUS[@]}"}
       - name: Update AltStore source
         run: |

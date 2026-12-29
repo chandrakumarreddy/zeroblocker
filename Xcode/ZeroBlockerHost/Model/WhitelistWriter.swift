@@ -19,7 +19,7 @@ struct WhitelistWriter: Sendable {
         }
         if data.count < 512, data.range(of: Self.inactiveMarker) != nil { return .notNeeded }
         do {
-            let end = old.isEmpty ? data.count - 1 : endOfRules(in: data)
+            let end = endOfRules(in: data, whitelist: Set((old + new).map { "*\($0)" }))
             try replaceTail(of: url, from: end, with: tail(for: new, isFirst: end <= 1))
             return .changed
         } catch {
@@ -27,16 +27,15 @@ struct WhitelistWriter: Sendable {
         }
     }
 
-    private func endOfRules(in data: Data) -> Int {
-        let end = data.count - 1
-        guard let start = data.range(of: Self.prefix, options: .backwards)?.lowerBound,
+    private func endOfRules(in data: Data, whitelist: Set<String>) -> Int {
+        var end = data.count - 1
+        while let start = data.range(of: Self.prefix, options: .backwards, in: 0 ..< end)?.lowerBound,
               let rule = try? JSONDecoder().decode(SafariRule.self, from: data[start ..< end]),
-              let domains = rule.trigger.ifDomain, domains.allSatisfy({ $0.hasPrefix("*") }),
-              rule.trigger == .init(urlFilter: ".*", ifDomain: domains)
-        else {
-            return end
+              let domains = rule.trigger.ifDomain, whitelist.isSuperset(of: domains),
+              rule.trigger == .init(urlFilter: ".*", ifDomain: domains) {
+            end = start > 1 ? start - 1 : start
         }
-        return start > 1 ? start - 1 : start
+        return end
     }
 
     private func tail(for whitelist: [String], isFirst: Bool) throws -> Data {

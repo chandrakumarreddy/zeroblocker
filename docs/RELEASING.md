@@ -34,7 +34,7 @@ with the Developer role. Download the `.p8` file and note the key ID and issuer 
 
 Sparkle doesn't use the Developer ID certificate. It has its own EdDSA key pair. After
 Xcode has fetched the Sparkle package, find its tools in
-`build/DerivedData/SourcePackages/artifacts/sparkle/Sparkle/bin` and run:
+`.build/DerivedData/SourcePackages/artifacts/sparkle/Sparkle/bin` and run:
 
     ./generate_keys
     ./generate_keys -x sparkle-private-key

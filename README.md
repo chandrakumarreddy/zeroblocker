@@ -12,8 +12,8 @@ In development, with no prebuilt downloads yet. Build from source.
   rules on your device, and loads them into six content blockers.
 - The rule compiler is written in Swift. The compiler in the Blood package is still a
   stub, so Blood supplies only the engine version for now.
-- The web extension's popup and page scripts have automated tests but have not been
-  tested in Safari yet.
+- The content blockers and the web extension's popup work in Safari in the iOS 18.5
+  simulator. Page scripts have automated tests but have not been checked in Safari yet.
 - iCloud sync, macOS updates, and the iOS in-app filter need a signed build and have
   not been tested in one.
 

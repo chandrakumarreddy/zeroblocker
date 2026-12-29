@@ -6,7 +6,6 @@ const pageMessages = {
     "ZeroBlocker cannot see this page. If it is a website, allow ZeroBlocker for it in Safari’s extension settings.",
   failed: "ZeroBlocker could not read its settings. Open the app, then try again.",
 };
-let site = null;
 let isMac = false;
 
 const send = (message) => browser.runtime.sendMessage(message);
@@ -36,8 +35,12 @@ function group(category, hosts) {
   return section;
 }
 
+function showAnswer(isBlocking) {
+  element("yes").setAttribute("aria-pressed", String(isBlocking));
+  element("no").setAttribute("aria-pressed", String(!isBlocking));
+}
+
 function render(status) {
-  site = status;
   document.querySelector("main").setAttribute("aria-busy", "false");
   element("fingerprinting").checked = status.isFingerprintingOn;
   const isWeb = status.page === "web";
@@ -49,11 +52,11 @@ function render(status) {
   }
   element("message").textContent = !status.isProtectionOn
     ? "Protection is off. Turn it on in the ZeroBlocker app."
-    : status.isWhitelisted
-      ? "This site is whitelisted. Nothing is blocked here."
-      : "";
+    : "";
   element("count").textContent = `Blocked on this page: ${status.count}`;
-  element("whitelist").textContent = status.isWhitelisted ? "Remove from whitelist" : "Whitelist this site";
+  element("block").hidden = !status.isProtectionOn;
+  element("question").textContent = `Block ads on ${status.host}?`;
+  showAnswer(!status.isWhitelisted);
   const categories = Object.keys(names).filter((category) => status.categories[category]);
   element("trackers").hidden = categories.length === 0;
   element("categories").replaceChildren(
@@ -67,18 +70,24 @@ async function refresh() {
   render(await send({ name: "status" }).catch(() => ({ page: "failed", isFingerprintingOn: false })));
 }
 
-element("whitelist").addEventListener("click", async ({ currentTarget }) => {
-  currentTarget.disabled = true;
-  element("message").textContent = "Updating Safari…";
+async function answer(isBlocking) {
+  if (element(isBlocking ? "yes" : "no").getAttribute("aria-pressed") === "true") return;
+  element("block").disabled = true;
+  showAnswer(isBlocking);
+  element("message").textContent = "Updating Safari… This can take a few seconds.";
   try {
-    const { needsApp } = await send({ name: "setWhitelisted", isWhitelisted: !site.isWhitelisted });
+    const { needsApp } = await send({ name: "setWhitelisted", isWhitelisted: !isBlocking });
     await refresh();
     if (needsApp) element("message").textContent = "Saved. Open the ZeroBlocker app to finish the update.";
   } catch {
-    element("message").textContent = "The whitelist could not be changed. Open the app and try again.";
+    showAnswer(!isBlocking);
+    element("message").textContent = "Your answer could not be saved. Open the app and try again.";
   }
-  currentTarget.disabled = false;
-});
+  element("block").disabled = false;
+}
+
+element("yes").addEventListener("click", () => answer(true));
+element("no").addEventListener("click", () => answer(false));
 
 element("fingerprinting").addEventListener("change", async ({ currentTarget }) => {
   try {

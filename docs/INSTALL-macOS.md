@@ -18,7 +18,8 @@ You need Xcode (27 is used in development), Blood 0.0.25, and XcodeGen
        make mac
 
 2. Move `build/ZeroBlocker.app` to `/Applications` and open it.
-3. In Safari, open Settings > Extensions and turn on the ZeroBlocker extensions.
+3. In Safari, open Settings > Extensions and turn on ZeroBlocker, Ads,
+   Privacy A, Privacy B, Privacy C, Annoyances and Adult Content.
 
 Without a signing team the build is ad-hoc signed, and Safari hides its extensions.
 To show them, turn on "Show features for web developers" in Safari's Advanced
