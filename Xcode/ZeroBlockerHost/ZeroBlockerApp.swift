@@ -30,6 +30,9 @@ struct RootView: View {
             }
         }
         .task(id: scenePhase) { await model.refresh() }
+        #if os(macOS)
+        .task { _ = Updater.shared }
+        #endif
         .alert("ZeroBlocker", isPresented: Binding(
             get: { model.message != nil },
             set: { if !$0 { model.message = nil } }

@@ -1,10 +1,33 @@
 {
   "manifest_version": 3,
-  "name": "ZeroBlocker Web Extension",
+  "name": "ZeroBlocker",
   "version": "0.1.0",
-  "description": "Reports the Blood rule engine version through native messaging.",
-  "permissions": ["nativeMessaging"],
+  "description": "Shows what was blocked on a page, whitelists sites and runs page fixes from your filter lists.",
+  "icons": {
+    "48": "icon-48.png",
+    "96": "icon-96.png",
+    "128": "icon-128.png"
+  },
+  "permissions": ["nativeMessaging", "scripting", "storage", "activeTab"],
+  "host_permissions": ["*://*/*"],
   "background": {
-    "scripts": ["background.js"]
+    "scripts": ["scriptlets.js", "selection.js", "background.js"]
+  },
+  "content_scripts": [
+    {
+      "matches": ["*://*/*"],
+      "js": ["content.js"],
+      "run_at": "document_start",
+      "all_frames": true
+    }
+  ],
+  "action": {
+    "default_title": "ZeroBlocker",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "toolbar-16.png",
+      "32": "toolbar-32.png",
+      "48": "toolbar-48.png"
+    }
   }
 }

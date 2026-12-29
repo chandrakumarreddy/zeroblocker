@@ -1,0 +1,250 @@
+ZeroBlocker third-party filter lists
+
+ZeroBlocker downloads the lists below from their publishers while it runs.
+This repository and the app do not contain or redistribute them. Each list
+stays under its own licence, which is separate from the MIT licence of this
+code. DuckDuckGo and Disconnect licences allow non-commercial use only.
+
+Safari lists
+
+AdGuard Base
+  Project: https://github.com/AdguardTeam/AdguardFilters
+  List:    https://filters.adtidy.org/extension/safari/filters/2_optimized.txt
+  Licence: GPL-3.0
+
+uBlock filters
+  Project: https://github.com/uBlockOrigin/uAssets
+  List:    https://ublockorigin.github.io/uAssets/filters/filters.min.txt
+  Licence: GPL-3.0
+
+uBlock quick fixes
+  Project: https://github.com/uBlockOrigin/uAssets
+  List:    https://ublockorigin.github.io/uAssets/filters/quick-fixes.min.txt
+  Licence: GPL-3.0
+
+IndianList
+  Project: https://github.com/mediumkreation/IndianList
+  List:    https://easylist-downloads.adblockplus.org/indianlist.txt
+  Licence: GPL-3.0-or-later or CC BY-SA 3.0
+
+AdGuard Russian
+  Project: https://github.com/AdguardTeam/AdguardFilters
+  List:    https://filters.adtidy.org/extension/safari/filters/1_optimized.txt
+  Licence: GPL-3.0
+
+AdGuard German
+  Project: https://github.com/AdguardTeam/AdguardFilters
+  List:    https://filters.adtidy.org/extension/safari/filters/6_optimized.txt
+  Licence: GPL-3.0
+
+AdGuard Japanese
+  Project: https://github.com/AdguardTeam/AdguardFilters
+  List:    https://filters.adtidy.org/extension/safari/filters/7_optimized.txt
+  Licence: GPL-3.0
+
+AdGuard Dutch
+  Project: https://github.com/AdguardTeam/AdguardFilters
+  List:    https://filters.adtidy.org/extension/safari/filters/8_optimized.txt
+  Licence: GPL-3.0
+
+AdGuard Spanish/Portuguese
+  Project: https://github.com/AdguardTeam/AdguardFilters
+  List:    https://filters.adtidy.org/extension/safari/filters/9_optimized.txt
+  Licence: GPL-3.0
+
+AdGuard Turkish
+  Project: https://github.com/AdguardTeam/AdguardFilters
+  List:    https://filters.adtidy.org/extension/safari/filters/13_optimized.txt
+  Licence: GPL-3.0
+
+AdGuard French
+  Project: https://github.com/AdguardTeam/AdguardFilters
+  List:    https://filters.adtidy.org/extension/safari/filters/16_optimized.txt
+  Licence: GPL-3.0
+
+AdGuard Ukrainian
+  Project: https://github.com/AdguardTeam/AdguardFilters
+  List:    https://filters.adtidy.org/extension/safari/filters/23_optimized.txt
+  Licence: GPL-3.0
+
+AdGuard Italian
+  Project: https://github.com/AdguardTeam/AdguardFilters
+  List:    https://filters.adtidy.org/extension/safari/filters/26_optimized.txt
+  Licence: GPL-3.0
+
+AdGuard Polish
+  Project: https://github.com/AdguardTeam/AdguardFilters
+  List:    https://filters.adtidy.org/extension/safari/filters/27_optimized.txt
+  Licence: GPL-3.0
+
+AdGuard Chinese
+  Project: https://github.com/AdguardTeam/AdguardFilters
+  List:    https://filters.adtidy.org/extension/safari/filters/224_optimized.txt
+  Licence: GPL-3.0
+
+Liste AR
+  Project: https://github.com/easylist/listear
+  List:    https://easylist-downloads.adblockplus.org/Liste_AR.txt
+  Licence: CC BY-SA 3.0
+
+EasyList Hebrew
+  Project: https://github.com/easylist/EasyListHebrew
+  List:    https://raw.githubusercontent.com/easylist/EasyListHebrew/master/EasyListHebrew.txt
+  Licence: GPL-3.0-or-later or CC BY-SA 3.0
+
+EasyList Czech and Slovak
+  Project: https://github.com/tomasko126/easylistczechandslovak
+  List:    https://raw.githubusercontent.com/tomasko126/easylistczechandslovak/master/filters.txt
+  Licence: CC BY-SA 4.0
+
+ABPindo
+  Project: https://github.com/ABPindo/indonesianadblockrules
+  List:    https://raw.githubusercontent.com/ABPindo/indonesianadblockrules/master/subscriptions/abpindo.txt
+  Licence: GPL-3.0 or CC BY-SA 3.0
+
+EasyList Thailand
+  Project: https://github.com/easylist-thailand/easylist-thailand
+  List:    https://raw.githubusercontent.com/easylist-thailand/easylist-thailand/master/subscription/easylist-thailand.txt
+  Licence: Apache-2.0
+
+ABPVN
+  Project: https://github.com/abpvn/abpvn
+  List:    https://raw.githubusercontent.com/abpvn/abpvn/master/filter/abpvn_adguard.txt
+  Licence: GPL-3.0
+
+PersianBlocker
+  Project: https://github.com/PersianBlocker/PersianBlocker
+  List:    https://raw.githubusercontent.com/PersianBlocker/PersianBlocker/main/PersianBlocker.txt
+  Licence: AGPL-3.0
+
+filterslists-KO
+  Project: https://github.com/FilteringDev/filterslists-KO
+  List:    https://cdn.jsdelivr.net/npm/@filteringdev/filterslists-ko@latest/dist/filterslist-AdGuard-classic.txt
+  Licence: GPL-3.0
+
+EasyPrivacy
+  Project: https://easylist.to/
+  List:    https://easylist.to/easylist/easyprivacy.txt
+  Licence: GPL-3.0-or-later or CC BY-SA 3.0
+
+DuckDuckGo Tracker Radar
+  Project: https://github.com/duckduckgo/tracker-blocklists
+  List:    https://staticcdn.duckduckgo.com/trackerblocking/v6/current/extension-tds.json
+  Licence: CC BY-NC-SA 4.0
+
+Disconnect Tracking Protection
+  Project: https://github.com/disconnectme/disconnect-tracking-protection
+  List:    https://raw.githubusercontent.com/disconnectme/disconnect-tracking-protection/master/services.json
+  Licence: CC BY-NC-SA 4.0
+
+AdGuard CNAME-cloaked ads
+  Project: https://github.com/AdguardTeam/cname-trackers
+  List:    https://raw.githubusercontent.com/AdguardTeam/cname-trackers/master/data/combined_disguised_ads.txt
+  Licence: MIT
+
+AdGuard tracking servers
+  Project: https://github.com/AdguardTeam/AdguardFilters
+  List:    https://raw.githubusercontent.com/AdguardTeam/AdguardFilters/master/SpywareFilter/sections/tracking_servers.txt
+  Licence: GPL-3.0
+
+AdGuard first-party tracking servers
+  Project: https://github.com/AdguardTeam/AdguardFilters
+  List:    https://raw.githubusercontent.com/AdguardTeam/AdguardFilters/master/SpywareFilter/sections/tracking_servers_firstparty.txt
+  Licence: GPL-3.0
+
+AdGuard tracking URLs
+  Project: https://github.com/AdguardTeam/AdguardFilters
+  List:    https://raw.githubusercontent.com/AdguardTeam/AdguardFilters/master/SpywareFilter/sections/general_url.txt
+  Licence: GPL-3.0
+
+AdGuard site-specific tracking
+  Project: https://github.com/AdguardTeam/AdguardFilters
+  List:    https://raw.githubusercontent.com/AdguardTeam/AdguardFilters/master/SpywareFilter/sections/specific.txt
+  Licence: GPL-3.0
+
+AdGuard tracking exceptions
+  Project: https://github.com/AdguardTeam/AdguardFilters
+  List:    https://raw.githubusercontent.com/AdguardTeam/AdguardFilters/master/SpywareFilter/sections/allowlist.txt
+  Licence: GPL-3.0
+
+AdGuard Social Media
+  Project: https://github.com/AdguardTeam/AdguardFilters
+  List:    https://filters.adtidy.org/extension/safari/filters/4_optimized.txt
+  Licence: GPL-3.0
+
+uBlock privacy
+  Project: https://github.com/uBlockOrigin/uAssets
+  List:    https://ublockorigin.github.io/uAssets/filters/privacy.min.txt
+  Licence: GPL-3.0
+
+NoCoin
+  Project: https://github.com/hoshsadiq/adblock-nocoin-list
+  List:    https://raw.githubusercontent.com/hoshsadiq/adblock-nocoin-list/master/nocoin.txt
+  Licence: MIT
+
+RU AdList Counters
+  Project: https://github.com/easylist/ruadlist
+  List:    https://raw.githubusercontent.com/easylist/ruadlist/master/cntblock.txt
+  Licence: CC BY 3.0
+
+AdGuard Cookie Notices
+  Project: https://github.com/AdguardTeam/AdguardFilters
+  List:    https://filters.adtidy.org/extension/safari/filters/18_optimized.txt
+  Licence: GPL-3.0
+
+AdGuard Popups
+  Project: https://github.com/AdguardTeam/AdguardFilters
+  List:    https://filters.adtidy.org/extension/safari/filters/19_optimized.txt
+  Licence: GPL-3.0
+
+AdGuard Mobile App Banners
+  Project: https://github.com/AdguardTeam/AdguardFilters
+  List:    https://filters.adtidy.org/extension/safari/filters/20_optimized.txt
+  Licence: GPL-3.0
+
+EasyList Chat Widgets
+  Project: https://easylist.to/
+  List:    https://ublockorigin.github.io/uAssets/thirdparties/easylist-chat.txt
+  Licence: GPL-3.0-or-later or CC BY-SA 3.0
+
+EasyList Newsletter Notices
+  Project: https://easylist.to/
+  List:    https://ublockorigin.github.io/uAssets/thirdparties/easylist-newsletters.txt
+  Licence: GPL-3.0-or-later or CC BY-SA 3.0
+
+EasyList Notifications
+  Project: https://easylist.to/
+  List:    https://ublockorigin.github.io/uAssets/thirdparties/easylist-notifications.txt
+  Licence: GPL-3.0-or-later or CC BY-SA 3.0
+
+AdGuard Other Annoyances
+  Project: https://github.com/AdguardTeam/AdguardFilters
+  List:    https://filters.adtidy.org/extension/safari/filters/21_optimized.txt
+  Licence: GPL-3.0
+
+tiuxo porn hosts
+  Project: https://github.com/tiuxo/hosts
+  List:    https://raw.githubusercontent.com/tiuxo/hosts/master/porn
+  Licence: CC BY 4.0
+
+In-app filter lists (iOS)
+
+DuckDuckGo Tracker Radar
+  Project: https://github.com/duckduckgo/tracker-blocklists
+  List:    https://staticcdn.duckduckgo.com/trackerblocking/v6/current/ios-tds.json
+  Licence: CC BY-NC-SA 4.0
+
+AdGuard DNS filter
+  Project: https://github.com/AdguardTeam/AdGuardSDNSFilter
+  List:    https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt
+  Licence: GPL-3.0
+
+HaGeZi Multi PRO mini
+  Project: https://github.com/hagezi/dns-blocklists
+  List:    https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/pro.mini.txt
+  Licence: GPL-3.0
+
+OISD small
+  Project: https://oisd.nl
+  List:    https://small.oisd.nl/
+  Licence: GPL-3.0

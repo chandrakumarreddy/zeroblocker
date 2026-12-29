@@ -6,6 +6,12 @@ struct Preferences: Codable, Equatable, Sendable {
     var subcategories = Set(Subcategory.allCases).subtracting([.regionalAds, .regionalTrackers])
     var customRules: [CustomRule] = []
     var whitelist: [String] = []
+    var regions: Set<String>?
+
+    var activeSubcategories: Set<Subcategory> {
+        guard isProtectionOn else { return [] }
+        return subcategories.filter { categories.contains($0.blocker.category) }
+    }
 }
 
 struct CustomRule: Codable, Equatable, Identifiable, Sendable {

@@ -4,35 +4,102 @@ on:
   push:
     tags: ["v*"]
 
-permissions:
-  contents: write
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 env:
   BLOOD_VERSION: "0.0.25"
 
 jobs:
-  notarize-macos:
-    runs-on: macos-15
-    env:
-      TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 180
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-      - name: Check version
-        run: test "$GITHUB_REF_NAME" = "v$(cat VERSION)"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check version and changelog
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="$(cat VERSION)"
+          if [ "$GITHUB_REF_NAME" != "v$VERSION" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match VERSION $VERSION"
+            exit 1
+          fi
+          ./scripts/build-release.sh --notes > /dev/null
+          if awk -v version="$VERSION" '/^## / && $2 == version' CHANGELOG.md | grep -qi unreleased; then
+            echo "::error::CHANGELOG.md still marks $VERSION as unreleased"
+            exit 1
+          fi
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            echo "::error::Release $GITHUB_REF_NAME already exists"
+            exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+      - name: Check secrets
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          DEVELOPER_ID_P12_BASE64: ${{ secrets.DEVELOPER_ID_P12_BASE64 }}
+          DEVELOPER_ID_P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
+          NOTARY_KEY_BASE64: ${{ secrets.NOTARY_KEY_BASE64 }}
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          missing=0
+          for name in APPLE_TEAM_ID DEVELOPER_ID_P12_BASE64 DEVELOPER_ID_P12_PASSWORD \
+            NOTARY_KEY_BASE64 NOTARY_KEY_ID NOTARY_ISSUER_ID SPARKLE_PRIVATE_KEY; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Repository secret $name is not set. See docs/RELEASING.md"
+              missing=1
+            fi
+          done
+          exit "$missing"
+      - name: Fetch published feeds
+        run: |
+          if ! git fetch --quiet --depth 1 origin gh-pages; then
+            echo "::error::The gh-pages branch does not exist. See docs/RELEASING.md"
+            exit 1
+          fi
+          if ! git cat-file -e FETCH_HEAD:icon.png; then
+            echo "::error::gh-pages has no icon.png, which altstore.json links to"
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/published" "$RUNNER_TEMP/feeds"
+          for feed in appcast.xml altstore.json; do
+            if git cat-file -e "FETCH_HEAD:$feed" 2> /dev/null; then
+              git show "FETCH_HEAD:$feed" > "$RUNNER_TEMP/published/$feed"
+            fi
+          done
       - name: Install tools
         run: |
           curl -fsSL https://blood-lang.org/install.sh | sh
           echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
           brew install --quiet xcodegen
+      - name: Check and test Blood code
+        run: |
+          blood pkg fetch
+          blood check
+          blood test
       - name: Build SafariCore
         run: ./scripts/build-core.sh
+      - name: Build SafariScripts
+        run: ./scripts/build-wasm.sh
       - name: Import signing certificate
         env:
           P12_BASE64: ${{ secrets.DEVELOPER_ID_P12_BASE64 }}
           P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
         run: |
+          umask 077
           KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
           KEYCHAIN_PASSWORD="$(openssl rand -hex 24)"
+          trap 'rm -f "$RUNNER_TEMP/cert.p12"' EXIT
           printf '%s' "$P12_BASE64" | base64 --decode > "$RUNNER_TEMP/cert.p12"
           security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
           security set-keychain-settings -lut 21600 "$KEYCHAIN"
@@ -40,40 +107,100 @@ jobs:
           security import "$RUNNER_TEMP/cert.p12" -k "$KEYCHAIN" -P "$P12_PASSWORD" -T /usr/bin/codesign
           security set-key-partition-list -S apple-tool:,apple: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" > /dev/null
           security list-keychains -d user -s "$KEYCHAIN" login.keychain-db
-          rm "$RUNNER_TEMP/cert.p12"
-      - name: Archive and export
-        working-directory: Xcode
-        run: |
-          xcodegen generate --quiet
-          xcodebuild -quiet -project ZeroBlocker.xcodeproj -scheme ZeroBlockerHost_macOS \
-            -destination 'generic/platform=macOS' -archivePath "$RUNNER_TEMP/app.xcarchive" \
-            MARKETING_VERSION="${GITHUB_REF_NAME#v}" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
-            GIT_COMMIT="$(git rev-parse --short HEAD)" \
-            DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Manual \
-            CODE_SIGN_IDENTITY="Developer ID Application" archive
-          plutil -insert teamID -string "$TEAM_ID" ExportOptions.plist
-          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/app.xcarchive" \
-            -exportOptionsPlist ExportOptions.plist -exportPath "$RUNNER_TEMP/export"
-          codesign --verify --deep --strict --verbose=2 "$RUNNER_TEMP/export/ZeroBlocker.app"
-          for appex in "$RUNNER_TEMP"/export/ZeroBlocker.app/Contents/PlugIns/*.appex; do
-            codesign -d --entitlements - "$appex"
-          done
-      - name: Notarize and staple
+      - name: Build, sign, and notarize
         env:
+          DEVELOPMENT_TEAM: ${{ secrets.APPLE_TEAM_ID }}
           NOTARY_KEY_BASE64: ${{ secrets.NOTARY_KEY_BASE64 }}
           NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
           NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
         run: |
-          cd "$RUNNER_TEMP"
-          printf '%s' "$NOTARY_KEY_BASE64" | base64 --decode > notary.p8
-          ditto -c -k --keepParent export/ZeroBlocker.app submit.zip
-          xcrun notarytool submit submit.zip --key notary.p8 --key-id "$NOTARY_KEY_ID" \
-            --issuer "$NOTARY_ISSUER_ID" --wait --timeout 30m
-          rm notary.p8
-          xcrun stapler staple export/ZeroBlocker.app
-          spctl --assess --type execute --verbose export/ZeroBlocker.app
-          ditto -c -k --keepParent export/ZeroBlocker.app ZeroBlocker-macos.zip
-      - name: Publish release
+          export NOTARY_KEY_PATH="$RUNNER_TEMP/notary.p8"
+          export BUILD_NUMBER="$GITHUB_RUN_NUMBER"
+          trap 'rm -f "$NOTARY_KEY_PATH"' EXIT
+          (umask 077 && printf '%s' "$NOTARY_KEY_BASE64" | base64 --decode > "$NOTARY_KEY_PATH")
+          unset NOTARY_KEY_BASE64
+          ./scripts/build-release.sh --signed --skip-core
+      - name: Delete signing keys
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/cert.p12" "$RUNNER_TEMP/notary.p8"
+          if [ -f "$RUNNER_TEMP/signing.keychain-db" ]; then
+            security delete-keychain "$RUNNER_TEMP/signing.keychain-db"
+          fi
+      - name: Update appcast
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP/ZeroBlocker-macos.zip" --generate-notes
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          DMG="build/release/ZeroBlocker-$VERSION.dmg"
+          MOUNT="$RUNNER_TEMP/dmg"
+          mkdir -p "$MOUNT"
+          hdiutil attach -quiet -nobrowse -readonly -mountpoint "$MOUNT" "$DMG"
+          PUBLIC_KEY="$(plutil -extract SUPublicEDKey raw -o - "$MOUNT/ZeroBlocker.app/Contents/Info.plist")"
+          hdiutil detach -quiet "$MOUNT"
+          PREVIOUS=()
+          if [ -f "$RUNNER_TEMP/published/appcast.xml" ]; then
+            PREVIOUS=(--previous "$RUNNER_TEMP/published/appcast.xml")
+          fi
+          ./scripts/make-appcast.sh --dmg "$DMG" --version "$VERSION" --build "$GITHUB_RUN_NUMBER" \
+            --notes build/release/release-notes.md --output "$RUNNER_TEMP/feeds/appcast.xml" \
+            --sign-tool build/DerivedData/SourcePackages/artifacts/sparkle/Sparkle/bin/sign_update \
+            --public-key "$PUBLIC_KEY" ${PREVIOUS[@]+"${PREVIOUS[@]}"}
+      - name: Update AltStore source
+        run: |
+          PREVIOUS=()
+          if [ -f "$RUNNER_TEMP/published/altstore.json" ]; then
+            PREVIOUS=(--previous "$RUNNER_TEMP/published/altstore.json")
+          fi
+          ./scripts/update-altstore.sh --ipa "build/release/ZeroBlocker-$VERSION.ipa" \
+            --notes build/release/release-notes.md --output "$RUNNER_TEMP/feeds/altstore.json" \
+            ${PREVIOUS[@]+"${PREVIOUS[@]}"}
+          mv "$RUNNER_TEMP/feeds" build/release/feeds
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: release
+          path: build/release
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: gh-pages
+          path: pages
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: release
+          path: release
+      - name: Create release
+        working-directory: release
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          sha256sum --check --quiet checksums.txt
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "Release exists from an earlier attempt of this run"
+          else
+            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+              --title "ZeroBlocker $VERSION" --notes-file release-notes.md \
+              "ZeroBlocker-$VERSION.dmg" "ZeroBlocker-$VERSION.ipa" \
+              "SafariScripts-$VERSION.wasm" checksums.txt
+          fi
+      - name: Publish feeds
+        working-directory: pages
+        run: |
+          cp ../release/feeds/appcast.xml ../release/feeds/altstore.json .
+          git add appcast.xml altstore.json
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --quiet -m "Publish feeds for $GITHUB_REF_NAME"
+          git push --quiet origin HEAD:gh-pages

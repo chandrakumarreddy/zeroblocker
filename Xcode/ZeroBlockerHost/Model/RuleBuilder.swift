@@ -1,29 +1,5 @@
 import Foundation
 
-struct SafariRule: Codable, Equatable, Sendable {
-    struct Trigger: Codable, Equatable, Sendable {
-        var urlFilter: String
-        var loadType: [String]?
-        var resourceType: [String]?
-        var ifDomain: [String]?
-
-        enum CodingKeys: String, CodingKey {
-            case urlFilter = "url-filter"
-            case loadType = "load-type"
-            case resourceType = "resource-type"
-            case ifDomain = "if-domain"
-        }
-    }
-
-    struct Action: Codable, Equatable, Sendable {
-        var type: String
-        var selector: String?
-    }
-
-    var trigger: Trigger
-    var action: Action
-}
-
 struct FilterGroup: Decodable, Sendable {
     var loadType: String?
     var hosts: [String]?
@@ -45,6 +21,8 @@ struct FilterGroup: Decodable, Sendable {
 }
 
 struct RuleBuilder: Sendable {
+    static let reservedRules = 1_000
+
     private let builtIn: [Subcategory: [SafariRule]]
 
     init(starter: Data) throws {
@@ -58,13 +36,7 @@ struct RuleBuilder: Sendable {
         builtIn[subcategory]?.count ?? 0
     }
 
-    func count(_ category: Category, in preferences: Preferences) -> Int {
-        category.subcategories
-            .filter(preferences.subcategories.contains)
-            .reduce(0) { $0 + count($1) }
-    }
-
-    func rules(for blocker: ContentBlocker, in preferences: Preferences) -> [SafariRule] {
+    func rules(for blocker: ContentBlocker, in preferences: Preferences, lists: [SafariRule] = []) -> [SafariRule] {
         guard preferences.isProtectionOn else { return [Self.placeholder] }
         var rules: [SafariRule] = []
         if preferences.categories.contains(blocker.category) {
@@ -73,6 +45,7 @@ struct RuleBuilder: Sendable {
             where subcategory.blocker == blocker && preferences.subcategories.contains(subcategory) {
                 rules += builtIn[subcategory] ?? []
             }
+            rules += lists
         }
         if blocker == .ads {
             rules += preferences.customRules.map(Self.rule)

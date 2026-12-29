@@ -12,7 +12,7 @@ struct CategoryView: View {
             Section {
                 Toggle(category.toggleTitle, isOn: $model.preferences.categories.contains(category))
             } footer: {
-                Text("\(model.builder.count(category, in: model.preferences)) rules")
+                Text("\(model.count(category)) rules")
             }
             if category.subcategories.count > 1 {
                 Section("Subcategories") {
@@ -40,7 +40,7 @@ struct CategoryView: View {
     }
 
     private func detail(for subcategory: Subcategory) -> String {
-        let count = model.builder.count(subcategory)
+        let count = model.count(subcategory)
         return count == 0 ? "No rules yet" : "\(count) rules"
     }
 
@@ -48,8 +48,10 @@ struct CategoryView: View {
         isVerifying = true
         defer { isVerifying = false }
         do {
+            let files = try await model.files(for: model.preferences).files
             for blocker in category.blockers {
-                try await RuleVerifier.verify(model.builder.rules(for: blocker, in: model.preferences))
+                guard let data = files[blocker] else { continue }
+                try await RuleVerifier.verify(data)
             }
             result = "Safari's rule compiler accepts these filters."
         } catch {

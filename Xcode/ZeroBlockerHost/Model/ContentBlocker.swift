@@ -4,6 +4,7 @@ enum ContentBlocker: String, CaseIterable, Identifiable, Sendable {
     case ads
     case privacyA = "privacy-a"
     case privacyB = "privacy-b"
+    case privacyC = "privacy-c"
     case annoyances
     case adult
 
@@ -14,6 +15,7 @@ enum ContentBlocker: String, CaseIterable, Identifiable, Sendable {
         case .ads: "Ads"
         case .privacyA: "Privacy A"
         case .privacyB: "Privacy B"
+        case .privacyC: "Privacy C"
         case .annoyances: "Annoyances"
         case .adult: "Adult Content"
         }
@@ -22,7 +24,7 @@ enum ContentBlocker: String, CaseIterable, Identifiable, Sendable {
     var category: Category {
         switch self {
         case .ads: .ads
-        case .privacyA, .privacyB: .privacy
+        case .privacyA, .privacyB, .privacyC: .privacy
         case .annoyances: .annoyances
         case .adult: .adult
         }
@@ -82,6 +84,12 @@ enum Subcategory: String, CaseIterable, Identifiable, Codable, Sendable {
     case cryptominers
     case regionalTrackers = "regional-trackers"
     case firstParty = "first-party"
+    case cookieNotices = "annoyances-cookies"
+    case overlays = "annoyances-overlays"
+    case appBanners = "annoyances-app-banners"
+    case chatWidgets = "annoyances-chat"
+    case newsletters = "annoyances-newsletters"
+    case notifications = "annoyances-notifications"
     case annoyances
     case adult
 
@@ -101,7 +109,13 @@ enum Subcategory: String, CaseIterable, Identifiable, Codable, Sendable {
         case .cryptominers: "Cryptominers"
         case .regionalTrackers: "Regional"
         case .firstParty: "First-party"
-        case .annoyances: "Annoyances"
+        case .cookieNotices: "Cookie notices"
+        case .overlays: "Page pop-ups"
+        case .appBanners: "App banners"
+        case .chatWidgets: "Chat widgets"
+        case .newsletters: "Newsletter prompts"
+        case .notifications: "Notification prompts"
+        case .annoyances: "Other annoyances"
         case .adult: "Adult Content"
         }
     }
@@ -111,7 +125,7 @@ enum Subcategory: String, CaseIterable, Identifiable, Codable, Sendable {
         case .genericAds, .videoAds, .popups, .regionalAds: .ads
         case .trackers, .cryptominers, .regionalTrackers: .privacyA
         case .cname, .analytics, .social, .fingerprinting, .firstParty: .privacyB
-        case .annoyances: .annoyances
+        case .cookieNotices, .overlays, .appBanners, .chatWidgets, .newsletters, .notifications, .annoyances: .annoyances
         case .adult: .adult
         }
     }

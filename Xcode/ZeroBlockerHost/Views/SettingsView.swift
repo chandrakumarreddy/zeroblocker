@@ -2,13 +2,28 @@ import SafariCore
 import SwiftUI
 
 struct SettingsView: View {
+    @Environment(AppModel.self) private var model
+
     var body: some View {
         Form {
             Section {
                 NavigationLink("Safari Extensions") { SafariExtensionsView() }
                 NavigationLink("Whitelist") { WhitelistView() }
+                NavigationLink("iCloud Sync") { SyncView().environment(model.sync) }
             }
             Section {
+                #if os(iOS)
+                NavigationLink("In-App Tracking") {
+                    InAppTrackingView(lists: InAppSource.catalogue.map(\.option)) { option in
+                        guard let source = InAppSource.catalogue.first(where: { $0.id == option.id }) else {
+                            throw InAppFilterError.unavailable
+                        }
+                        return try await model.data(for: source)
+                    }
+                }
+                #endif
+                NavigationLink("Page Scripts") { PageScriptsView() }
+                NavigationLink("Filter Updates") { FilterUpdatesView() }
                 NavigationLink("Tracker Coverage") { TrackerCoverageView() }
                 NavigationLink("Updates") { UpdatesView() }
                 NavigationLink("About") { AboutView() }
@@ -45,50 +60,37 @@ private struct SafariExtensionsView: View {
     }
 }
 
-private struct TrackerCoverageView: View {
-    @Environment(AppModel.self) private var model
-    private let target = 50_000
-    private let sources = [
-        "EasyPrivacy", "AdGuard Tracking Protection", "CNAME trackers", "DuckDuckGo Tracker Radar",
-        "Disconnect", "NoCoin", "Regional lists",
-    ]
-
-    var body: some View {
-        let count = model.builder.count(.privacy, in: model.preferences)
-        Form {
-            Section {
-                LabeledContent("Tracker rules", value: count, format: .number)
-                ProgressView(value: Double(min(count, target)), total: Double(target))
-                    .accessibilityLabel("Progress to target")
-            } footer: {
-                Text("Target: \(target, format: .number) or more. Only the built-in list is in use so far.")
-            }
-            Section("Sources") {
-                LabeledContent("ZeroBlocker built-in", value: "Included in this version")
-                ForEach(sources, id: \.self) { LabeledContent($0, value: "Not downloaded") }
-            }
-        }
-        .formStyle(.grouped)
-        .navigationTitle("Tracker Coverage")
+#if os(iOS)
+private extension InAppSource {
+    var option: InAppListOption {
+        InAppListOption(id: id, name: name, format: format == .duckDuckGo ? .duckDuckGo : .adGuardDNS)
     }
 }
+#endif
 
-private struct UpdatesView: View {
+private struct PageScriptsView: View {
+    @Environment(AppModel.self) private var model
+    @State private var entries: [ScriptletLog.Entry] = []
+
     var body: some View {
         Form {
             Section {
-                LabeledContent("Version", value: Bundle.main.string("CFBundleShortVersionString"))
-                LabeledContent("Build", value: Bundle.main.string("GitCommit"))
-                Link(
-                    "GitHub Releases",
-                    destination: URL(string: "https://github.com/chandrakumarreddy/zeroblocker/releases")!
-                )
+                ForEach(entries.indices, id: \.self) { index in
+                    let entry = entries[index]
+                    LabeledContent {
+                        Text(entry.date, format: .dateTime.month().day().hour().minute())
+                    } label: {
+                        Text(entry.host)
+                        Text(entry.name)
+                    }
+                }
             } footer: {
-                Text("To update, install the new version over this one. Your settings are kept.")
+                Text(entries.isEmpty ? "No scripts have run yet." : "This log stays on your device.")
             }
         }
         .formStyle(.grouped)
-        .navigationTitle("Updates")
+        .navigationTitle("Page Scripts")
+        .onAppear { entries = model.scriptletLog() }
     }
 }
 
@@ -110,11 +112,5 @@ private struct AboutView: View {
     private var engineVersion: String {
         let version = SafariCore.version()
         return "\(version >> 16).\(version >> 8 & 0xFF).\(version & 0xFF)"
-    }
-}
-
-private extension Bundle {
-    func string(_ key: String) -> String {
-        object(forInfoDictionaryKey: key) as? String ?? "Unknown"
     }
 }

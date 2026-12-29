@@ -55,9 +55,9 @@ struct OnboardingView: View {
     @ViewBuilder private var howItWorks: some View {
         Text("How it works").font(.title.bold())
         card("Content Blocker", "shield", "Safari blocks ads and trackers before they load.")
-        card("Scripts", "curlybraces", "Coming later. Handles ads that rules alone can't block.")
+        card("Scripts", "curlybraces", "Handles ads that rules alone can't block.")
         #if os(iOS)
-        card("In-App Tracking", "app.badge", "Coming later. Blocks trackers inside other apps.")
+        card("In-App Tracking", "app.badge", "Blocks trackers inside other apps. You turn it on separately.")
         #endif
     }
 

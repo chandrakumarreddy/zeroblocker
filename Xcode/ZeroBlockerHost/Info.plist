@@ -4,6 +4,27 @@
 <dict>
   <key>AppGroupIdentifier</key>
   <string>$(APP_GROUP_ID)</string>
+  <key>CFBundleURLTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleURLName</key>
+      <string>$(APP_BUNDLE_ID)</string>
+      <key>CFBundleURLSchemes</key>
+      <array>
+        <string>zeroblocker</string>
+      </array>
+    </dict>
+  </array>
+  <key>CloudContainerIdentifier</key>
+  <string>iCloud.$(APP_BUNDLE_ID)</string>
+  <key>SUEnableInstallerLauncherService</key>
+  <true/>
+  <key>SUFeedURL</key>
+  <string>https://chandrakumarreddy.github.io/zeroblocker/appcast.xml</string>
+  <key>SUPublicEDKey</key>
+  <string>$(SPARKLE_PUBLIC_KEY)</string>
+  <key>SUVerifyUpdateBeforeExtraction</key>
+  <true/>
   <key>GitCommit</key>
   <string>$(GIT_COMMIT)</string>
 </dict>

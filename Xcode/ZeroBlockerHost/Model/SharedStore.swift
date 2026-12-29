@@ -35,6 +35,14 @@ struct SharedStore: Sendable {
         try write(rules, to: directory.appendingPathComponent(blocker.fileName))
     }
 
+    func save(scriptlets: Data) throws {
+        try write(scriptlets, to: directory.appendingPathComponent("scriptlets.json"))
+    }
+
+    func rules(for blocker: ContentBlocker) -> Data? {
+        try? Data(contentsOf: directory.appendingPathComponent(blocker.fileName), options: .mappedIfSafe)
+    }
+
     private func write(_ data: Data, to url: URL) throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         try data.write(to: url, options: .atomic)

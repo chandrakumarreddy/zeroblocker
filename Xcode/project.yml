@@ -1,4 +1,8 @@
 name: ZeroBlocker
+include:
+  - path: InAppFilter/target.yml
+    relativePaths: false
+    enable: ${IN_APP_FILTER}
 options:
   deploymentTarget:
     iOS: "17.4"
@@ -10,6 +14,9 @@ configFiles:
 packages:
   SafariCore:
     path: ../swift/SafariCore
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    from: 2.6.0
 targetTemplates:
   Extension:
     type: app-extension
@@ -39,6 +46,8 @@ targets:
     platform: [iOS, macOS, visionOS]
     sources:
       - path: ZeroBlockerHost
+      - path: InAppFilter/Core
+      - path: WebExtension/ScriptletLog.swift
       - path: ../filters/starter.json
         buildPhase: resources
     settings:
@@ -55,10 +64,13 @@ targets:
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
     dependencies:
       - package: SafariCore
+      - package: Sparkle
+        platforms: [macOS]
       - sdk: SafariServices.framework
       - target: ContentBlockerAds_${platform}
       - target: ContentBlockerPrivacyA_${platform}
       - target: ContentBlockerPrivacyB_${platform}
+      - target: ContentBlockerPrivacyC_${platform}
       - target: ContentBlockerAnnoyances_${platform}
       - target: ContentBlockerAdult_${platform}
       - target: WebExtension_${platform}
@@ -69,6 +81,9 @@ targets:
     sources:
       - path: ../tests/ZeroBlockerTests
       - path: ZeroBlockerHost/Model
+      - path: ZeroBlockerHost/Sync
+        excludes: [SyncView.swift]
+      - path: InAppFilter/Core
       - path: ../filters/starter.json
         buildPhase: resources
     settings:
@@ -90,6 +105,11 @@ targets:
     templateAttributes:
       rules: privacy-b
       label: Privacy B
+  ContentBlockerPrivacyC:
+    templates: [ContentBlocker]
+    templateAttributes:
+      rules: privacy-c
+      label: Privacy C
   ContentBlockerAnnoyances:
     templates: [ContentBlocker]
     templateAttributes:
@@ -102,7 +122,9 @@ targets:
       label: Adult Content
   WebExtension:
     templates: [Extension]
-    sources: [WebExtension]
+    sources:
+      - path: WebExtension
+      - path: ZeroBlockerHost/Model
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).web-extension

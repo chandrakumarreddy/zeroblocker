@@ -40,7 +40,9 @@ struct HomeView: View {
             Section {
                 NavigationLink("Custom Rules") { CustomRulesView() }
             } footer: {
-                if let date = model.lastUpdate {
+                if let activity = model.activity {
+                    Text(activity.text)
+                } else if let date = model.lastUpdate {
                     Text("Last update: \(date, format: .relative(presentation: .named))")
                 }
             }
@@ -67,7 +69,7 @@ private struct CategoryRow: View {
             Label {
                 VStack(alignment: .leading) {
                     Text(category.name)
-                    Text("\(model.builder.count(category, in: model.preferences)) rules")
+                    Text("\(model.count(category)) rules")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }

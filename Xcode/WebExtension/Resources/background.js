@@ -1,6 +1,204 @@
-browser.runtime.onInstalled.addListener(async () => {
-  const reply = await browser.runtime.sendNativeMessage("application.id", {
-    name: "version",
+const cache = new Map();
+let logEntries = [];
+let logTimer = null;
+let queue = Promise.resolve();
+let registration = Promise.resolve();
+
+const popupMessages = new Set(["status", "setWhitelisted", "setFingerprinting", "openApp"]);
+
+async function native(message) {
+  const reply = await browser.runtime.sendNativeMessage("application.id", message);
+  if (!reply || reply.error) throw new Error(reply?.error ?? "no-reply");
+  return reply;
+}
+
+function updateTab(tabId, change) {
+  const key = `tab-${tabId}`;
+  const result = queue.then(async () => {
+    const stored = await browser.storage.session.get(key);
+    const state = change(stored[key] ?? emptyTabState());
+    if (state) await browser.storage.session.set({ [key]: state });
+    else await browser.storage.session.remove(key);
   });
-  console.log("SafariCore version", reply.coreVersion);
+  queue = result.catch(() => {});
+  return result;
+}
+
+function syncBuiltInScripts(revision) {
+  const result = registration.then(async () => {
+    const stored = await browser.storage.local.get("revision");
+    if (revision !== undefined && stored.revision === revision) return;
+    const settings = await native({ name: "settings" });
+    const { isFingerprintingOn = false } = await browser.storage.local.get("isFingerprintingOn");
+    const registered = await browser.scripting.getRegisteredContentScripts();
+    if (registered.length > 0) {
+      await browser.scripting.unregisterContentScripts({ ids: registered.map(({ id }) => id) });
+    }
+    const scripts = builtInScripts(settings, isFingerprintingOn);
+    if (scripts.length > 0) await browser.scripting.registerContentScripts(scripts);
+    await browser.storage.local.set({
+      revision: settings.revision,
+      builtInScripts: scripts.map(({ id }) => id),
+    });
+  });
+  registration = result.catch(() => {});
+  return result;
+}
+
+function flushLog() {
+  clearTimeout(logTimer);
+  logTimer = null;
+  const entries = logEntries.slice(-200);
+  logEntries = [];
+  if (entries.length > 0) native({ name: "log", entries }).catch(() => {});
+}
+
+function log(host, scriptlets) {
+  logEntries.push(...scriptlets.map(({ name, sourceID }) => ({ host, name, sourceID })));
+  if (logEntries.length >= 50) flushLog();
+  else if (logEntries.length > 0) logTimer ??= setTimeout(flushLog, 2000);
+}
+
+async function pageSettings(host, topHost, isPrivate) {
+  const key = `${host} ${topHost}`;
+  const request = native({ name: "page", host, topHost }).then((reply) => {
+    if (!isPrivate) {
+      if (cache.size >= 200) cache.delete(cache.keys().next().value);
+      cache.set(key, reply);
+    }
+    return reply;
+  });
+  const cached = cache.get(key);
+  if (!cached) return request;
+  request.catch(() => cache.delete(key));
+  return cached;
+}
+
+async function runBuiltInFrameScripts(host, target) {
+  const { builtInScripts: ids = [] } = await browser.storage.local.get("builtInScripts");
+  const files = [
+    ids.includes("youtube") && ["youtube.com", "youtube-nocookie.com"].some((name) => matchesDomain(host, name))
+      ? "youtube.js"
+      : null,
+    ids.includes("fingerprint") ? "fingerprint.js" : null,
+  ].filter(Boolean);
+  if (files.length > 0) await browser.scripting.executeScript({ target, world: "MAIN", files });
+}
+
+async function runPage({ tab, frameId, url }) {
+  const host = pageHost(url);
+  const topHost = frameId === 0 ? host : pageHost(tab.url);
+  if (!host || !topHost) return;
+  const { isActive, revision, scriptlets } = await pageSettings(host, topHost, tab.incognito);
+  const target = { tabId: tab.id, frameIds: [frameId] };
+  const work = [];
+  if (isActive && frameId !== 0) work.push(runBuiltInFrameScripts(host, target));
+  const selected = isActive ? selectScriptlets(host, scriptlets) : [];
+  if (selected.length > 0) {
+    work.push(
+      browser.scripting
+        .executeScript({
+          target,
+          world: "MAIN",
+          func: runScriptlets,
+          args: [selected.map(({ name, arguments: values }) => ({ name, arguments: values }))],
+        })
+        .then(async ([{ result }]) => {
+          if (!result) return;
+          if (!tab.incognito) log(host, result.applied.map((index) => selected[index]));
+          if (result.unsupported > 0) {
+            await updateTab(tab.id, (state) => ({ ...state, unsupported: state.unsupported + result.unsupported }));
+          }
+        }),
+    );
+  }
+  await Promise.allSettled(work);
+  await syncBuiltInScripts(revision);
+}
+
+async function countFailed({ tab, frameId, url }, urls) {
+  const topHost = pageHost(frameId === 0 ? url : tab.url);
+  if (!topHost || !Array.isArray(urls)) return;
+  const { matches } = await native({ name: "match", topHost, urls });
+  if (matches.length > 0) await updateTab(tab.id, (state) => addMatches(state, matches));
+}
+
+async function activeTab() {
+  const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
+  return tab;
+}
+
+async function status() {
+  const tab = await activeTab();
+  const { isFingerprintingOn = false } = await browser.storage.local.get("isFingerprintingOn");
+  if (!tab?.url) return { page: "unavailable", isFingerprintingOn };
+  const host = pageHost(tab.url);
+  if (!host) return { page: "unsupported", isFingerprintingOn };
+  const key = `tab-${tab.id}`;
+  const stored = await browser.storage.session.get(key);
+  try {
+    const site = await native({ name: "site", host });
+    return { page: "web", ...site, ...(stored[key] ?? emptyTabState()), isFingerprintingOn };
+  } catch (error) {
+    return { page: error.message === "invalid-message" ? "unsupported" : "failed", isFingerprintingOn };
+  }
+}
+
+async function setWhitelisted(isWhitelisted) {
+  const tab = await activeTab();
+  const reply = await native({ name: "setWhitelisted", host: pageHost(tab?.url), isWhitelisted });
+  cache.clear();
+  await syncBuiltInScripts();
+  await browser.tabs.reload(tab.id);
+  return { needsApp: reply.needsApp };
+}
+
+async function setFingerprinting(isFingerprintingOn) {
+  await browser.storage.local.set({ isFingerprintingOn });
+  try {
+    await syncBuiltInScripts();
+  } catch (error) {
+    await browser.storage.local.set({ isFingerprintingOn: !isFingerprintingOn });
+    throw error;
+  }
+  return {};
+}
+
+async function openApp() {
+  const { opened } = await native({ name: "openApp" });
+  if (!opened) throw new Error("not-opened");
+  return {};
+}
+
+browser.runtime.onMessage.addListener((message, sender) => {
+  if (popupMessages.has(message?.name)) {
+    if (sender.tab) return undefined;
+    switch (message.name) {
+      case "status":
+        return status();
+      case "setWhitelisted":
+        return setWhitelisted(message.isWhitelisted === true);
+      case "setFingerprinting":
+        return setFingerprinting(message.isFingerprintingOn === true);
+      default:
+        return openApp();
+    }
+  }
+  if (!sender.tab) return undefined;
+  const source = { tab: sender.tab, frameId: sender.frameId ?? 0, url: sender.url };
+  switch (message?.name) {
+    case "page":
+      if (source.frameId === 0) updateTab(source.tab.id, emptyTabState).catch(() => {});
+      return runPage(source).catch(() => {});
+    case "restored":
+      return source.frameId === 0 ? updateTab(source.tab.id, emptyTabState).catch(() => {}) : undefined;
+    case "failed":
+      return countFailed(source, message.urls).catch(() => {});
+    default:
+      return undefined;
+  }
 });
+
+browser.tabs.onRemoved.addListener((tabId) => updateTab(tabId, () => null).catch(() => {}));
+browser.runtime.onInstalled.addListener(() => syncBuiltInScripts().catch(() => {}));
+browser.runtime.onStartup.addListener(() => syncBuiltInScripts().catch(() => {}));

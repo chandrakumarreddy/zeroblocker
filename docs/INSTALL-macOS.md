@@ -1,23 +1,49 @@
 # Install on macOS
 
-There is no signed download or Homebrew cask yet. Build from source on an Apple
-silicon Mac with macOS 15 or later. Intel Macs are not supported, because the rule
-engine builds only for arm64.
+ZeroBlocker needs an Apple silicon Mac with macOS 15 or later. There is no Intel or
+universal build, because the Blood static library doesn't support macOS on x64.
 
-1. Install Xcode, Blood 0.0.25, and XcodeGen (`brew install xcodegen`).
-2. Build the app:
+**No release has been published yet, so build from source for now.**
+
+## Build from source
+
+You need Xcode (27 is used in development), Blood 0.0.25, and XcodeGen
+(`brew install xcodegen`).
+
+1. Build the app:
 
        git clone https://github.com/chandrakumarreddy/zeroblocker.git
        cd zeroblocker
        make bootstrap
        make mac
 
-3. Move `build/ZeroBlocker.app` to `/Applications` and open it.
-4. In Safari, open Settings > Extensions and turn on the ZeroBlocker extensions.
+2. Move `build/ZeroBlocker.app` to `/Applications` and open it.
+3. In Safari, open Settings > Extensions and turn on the ZeroBlocker extensions.
 
 Without a signing team the build is ad-hoc signed, and Safari hides its extensions.
 To show them, turn on "Show features for web developers" in Safari's Advanced
 settings, then "Allow unsigned extensions" in Developer settings. Safari resets
 that choice when it quits. To avoid this, [sign with your own team](SIGNING.md).
 
-To update, run `git pull`, then repeat steps 2 and 3.
+To update, run `git pull`, then repeat these steps.
+
+## Disk image
+
+Each release will include `ZeroBlocker-<version>.dmg` on the
+[releases page](https://github.com/chandrakumarreddy/zeroblocker/releases), signed
+with a Developer ID and notarized by Apple.
+
+1. Download the `.dmg` and `checksums.txt` to the same folder and check the download:
+
+       shasum -a 256 --check --ignore-missing checksums.txt
+
+2. Open the disk image and drag ZeroBlocker to Applications.
+3. Open it, then turn on the extensions in Safari > Settings > Extensions.
+
+A file ending in `-unsigned.dmg` comes from a local test build. Releases never
+include one.
+
+## Homebrew
+
+There is no Homebrew tap yet. `packaging/homebrew/zeroblocker.rb` is a template for
+one and can't install anything until a release exists.

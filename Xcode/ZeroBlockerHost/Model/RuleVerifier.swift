@@ -3,7 +3,11 @@ import WebKit
 @MainActor
 enum RuleVerifier {
     static func verify(_ rules: [SafariRule]) async throws {
-        let json = String(decoding: try RuleBuilder.encoded(rules), as: UTF8.self)
+        try await verify(RuleBuilder.encoded(rules))
+    }
+
+    static func verify(_ data: Data) async throws {
+        let json = String(decoding: data, as: UTF8.self)
         guard let store = WKContentRuleListStore.default() else {
             throw CocoaError(.featureUnsupported)
         }

@@ -1,0 +1,23 @@
+{
+  "name": "ZeroBlocker",
+  "subtitle": "Free, open source Safari content blocker",
+  "website": "https://github.com/chandrakumarreddy/zeroblocker",
+  "iconURL": "https://chandrakumarreddy.github.io/zeroblocker/icon.png",
+  "apps": [
+    {
+      "name": "ZeroBlocker",
+      "bundleIdentifier": "io.github.chandrakumarreddy.zeroblocker",
+      "developerName": "ZeroBlocker contributors",
+      "subtitle": "Safari content blocker",
+      "localizedDescription": "Free, open source Safari content blocker. No subscriptions, accounts, or ads.",
+      "iconURL": "https://chandrakumarreddy.github.io/zeroblocker/icon.png",
+      "category": "utilities",
+      "versions": [],
+      "appPermissions": {
+        "entitlements": ["com.apple.security.application-groups"],
+        "privacy": {}
+      }
+    }
+  ],
+  "news": []
+}
