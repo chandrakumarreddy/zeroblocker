@@ -7,6 +7,11 @@ function pageHost(url) {
   }
 }
 
+function isRecaptchaFrame(url) {
+  const { hostname, pathname } = new URL(url);
+  return matchesDomain(hostname, "google.com") && pathname.startsWith("/recaptcha/");
+}
+
 function matchesDomain(host, pattern) {
   if (!pattern.endsWith(".*")) return host === pattern || host.endsWith(`.${pattern}`);
   const base = pattern.slice(0, -2);
@@ -70,6 +75,6 @@ function builtInScripts(settings, isFingerprintingOn) {
     ...siteScripts
       .filter(({ setting }) => settings[setting])
       .map(({ id, hosts }) => script(id, hosts.map(whitelistPattern), [...settings.whitelist, ...settings.adsAllowed])),
-    ...(isFingerprintingOn ? [script("fingerprint", ["*://*/*"], settings.whitelist)] : []),
+    ...(isFingerprintingOn ? [script("fingerprint", ["*://*/*"], [...settings.whitelist, ...(settings.serviceHosts ?? [])])] : []),
   ];
 }

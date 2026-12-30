@@ -68,7 +68,7 @@ enum ExtensionReply: Sendable {
     case page(isActive: Bool, allowsAds: Bool, revision: String, scriptlets: [Scriptlet])
     case settings(
         isProtectionOn: Bool, whitelist: [String], adsAllowed: [String],
-        blocksYouTubeAds: Bool, blocksXAds: Bool, revision: String
+        serviceHosts: [String], blocksYouTubeAds: Bool, blocksXAds: Bool, revision: String
     )
     case site(host: String, isProtectionOn: Bool, isWhitelisted: Bool, keepsTrackers: Bool)
     case matches([BlockedRequestMatcher.Match])
@@ -91,11 +91,12 @@ enum ExtensionReply: Sendable {
                     ] as [String: Any]
                 },
             ]
-        case let .settings(isProtectionOn, whitelist, adsAllowed, blocksYouTubeAds, blocksXAds, revision):
+        case let .settings(isProtectionOn, whitelist, adsAllowed, serviceHosts, blocksYouTubeAds, blocksXAds, revision):
             [
                 "isProtectionOn": isProtectionOn,
                 "whitelist": whitelist,
                 "adsAllowed": adsAllowed,
+                "serviceHosts": serviceHosts,
                 "blocksYouTubeAds": blocksYouTubeAds,
                 "blocksXAds": blocksXAds,
                 "revision": revision,
@@ -144,6 +145,7 @@ actor ExtensionService {
         case let .page(host, topHost):
             let preferences = try currentPreferences()
             let isActive = preferences.isProtectionOn && !preferences.isWhitelisted(topHost)
+                && !TrustedService.includes(host) && !TrustedService.includes(topHost)
             let allowsAds = preferences.allowsAds(on: topHost)
             var scriptlets = isActive ? scriptlets(for: host, adding: preferences.trustedScriptlets) : []
             if allowsAds { scriptlets.removeAll { Self.adSourceIDs.contains($0.sourceID) } }
@@ -159,6 +161,7 @@ actor ExtensionService {
                 isProtectionOn: preferences.isProtectionOn,
                 whitelist: preferences.whitelist,
                 adsAllowed: preferences.adsAllowed ?? [],
+                serviceHosts: TrustedService.hosts,
                 blocksYouTubeAds: preferences.categories.contains(.ads) && preferences.blocksYouTubeAds,
                 blocksXAds: preferences.categories.contains(.ads) && preferences.blocksXAds,
                 revision: revision
@@ -210,7 +213,7 @@ actor ExtensionService {
     }
 
     private var revision: String {
-        "\(modificationDate("preferences.json"))-\(modificationDate("scriptlets.txt"))"
+        "\(modificationDate("preferences.json"))-\(modificationDate("scriptlets.txt"))-\(TrustedService.hosts.joined().utf8.count)"
     }
 
     private func modificationDate(_ name: String) -> TimeInterval {
