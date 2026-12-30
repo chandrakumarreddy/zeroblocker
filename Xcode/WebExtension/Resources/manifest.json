@@ -19,6 +19,12 @@
       "js": ["content.js"],
       "run_at": "document_start",
       "all_frames": true
+    },
+    {
+      "matches": ["*://www.youtube.com/*"],
+      "js": ["youtube-search.js"],
+      "css": ["youtube-search.css"],
+      "run_at": "document_idle"
     }
   ],
   "action": {

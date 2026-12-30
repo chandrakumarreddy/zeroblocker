@@ -9,6 +9,7 @@ enum ExtensionRequest: Equatable, Sendable {
     case setWhitelisted(host: String, isWhitelisted: Bool, keepsTrackers: Bool)
     case match(topHost: String, urls: [String])
     case log([ScriptletLog.Item])
+    case judgeVideo(VideoCheck)
 
     init?(message: Any) {
         guard let message = message as? [String: Any], let name = message["name"] as? String else { return nil }
@@ -56,6 +57,21 @@ enum ExtensionRequest: Equatable, Sendable {
             }
             guard items.count == entries.count else { return nil }
             self = .log(items)
+        case "judgeVideo":
+            func text(_ key: String, limit: Int) -> String? {
+                (message[key] as? String).flatMap { $0.count <= limit ? $0 : nil }
+            }
+            guard let wish = text("wish", limit: 300), let title = text("title", limit: 300),
+                  let channel = text("channel", limit: 100), let length = text("length", limit: 20),
+                  let excerpts = message["excerpts"] as? [String],
+                  excerpts.count <= 5, excerpts.allSatisfy({ $0.count <= 600 })
+            else {
+                return nil
+            }
+            self = .judgeVideo(VideoCheck(
+                wish: wish, title: title, channel: channel, length: length,
+                excerpts: excerpts, summary: text("summary", limit: 2000)
+            ))
         default:
             return nil
         }

@@ -6,7 +6,7 @@ let logTimer = null;
 let queue = Promise.resolve();
 let registration = Promise.resolve();
 
-const popupMessages = new Set(["status", "setWhitelisted", "setFingerprinting", "setBadge", "openApp"]);
+const popupMessages = new Set(["status", "setWhitelisted", "setFingerprinting", "setBadge", "setVideoFilter", "openApp"]);
 
 async function native(message) {
   const reply = await browser.runtime.sendNativeMessage("application.id", message);
@@ -160,7 +160,8 @@ async function status() {
   const tab = await activeTab();
   const { isFingerprintingOn = true } = await browser.storage.local.get("isFingerprintingOn");
   const { isBadgeOn = true } = await browser.storage.local.get("isBadgeOn");
-  const options = { isFingerprintingOn, isBadgeOn };
+  const { videoFilter = { isOn: false, wish: "" } } = await browser.storage.local.get("videoFilter");
+  const options = { isFingerprintingOn, isBadgeOn, videoFilter };
   if (!tab?.url) return { page: "unavailable", ...options };
   const host = pageHost(tab.url);
   if (!host) return { page: "unsupported", ...options };
@@ -202,6 +203,19 @@ async function setBadge(isBadgeOn) {
   return {};
 }
 
+async function setVideoFilter(isOn, wish) {
+  await browser.storage.local.set({ videoFilter: { isOn, wish: String(wish).trim().slice(0, 300) } });
+  return {};
+}
+
+async function judgeVideo({ tab }, { id, wish, title, channel, length, excerpts }) {
+  const key = `video-${id}`;
+  const { [key]: summary } = await browser.storage.session.get(key);
+  const reply = await native({ name: "judgeVideo", wish, title, channel, length, excerpts, ...(summary && { summary }) });
+  if (reply.summary && !summary && !tab.incognito) await browser.storage.session.set({ [key]: reply.summary }).catch(() => {});
+  return { isMatch: reply.isMatch, problem: reply.problem };
+}
+
 async function openApp() {
   const { opened } = await native({ name: "openApp" });
   if (!opened) throw new Error("not-opened");
@@ -222,6 +236,8 @@ browser.runtime.onMessage.addListener((message, sender) => {
         return setFingerprinting(message.isFingerprintingOn === true);
       case "setBadge":
         return setBadge(message.isBadgeOn === true);
+      case "setVideoFilter":
+        return setVideoFilter(message.isOn === true, message.wish ?? "");
       default:
         return openApp();
     }
@@ -236,6 +252,9 @@ browser.runtime.onMessage.addListener((message, sender) => {
       return source.frameId === 0 ? resetTab(source.tab.id) : undefined;
     case "failed":
       return countFailed(source, message.urls).catch(() => {});
+    case "judgeVideo":
+      if (source.frameId !== 0 || pageHost(source.url) !== "www.youtube.com") return undefined;
+      return judgeVideo(source, message).catch(() => ({}));
     default:
       return undefined;
   }

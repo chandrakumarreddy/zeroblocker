@@ -25,6 +25,8 @@ final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
             return ["coreVersion": Int(SafariCore.version())]
         case .openApp:
             return ["opened": await openApp()]
+        case let .judgeVideo(check):
+            return await VideoJudge.reply(to: check)
         case let .setWhitelisted(host, isWhitelisted, keepsTrackers):
             do {
                 let change = try await ExtensionService.shared.setWhitelisted(

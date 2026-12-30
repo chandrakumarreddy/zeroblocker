@@ -207,3 +207,23 @@ test("a reCAPTCHA frame gets no scripts but other frames do", async () => {
   await receive({ name: "page" }, { tab, frameId: 4, url: "https://www.google.com/maps/embed" });
   assert.equal(injected.length, 2);
 });
+
+const video = { name: "judgeVideo", id: "abc", wish: "coding tutorials", title: "T", channel: "C", length: "1:00", excerpts: ["hi"] };
+const searchPage = (tab) => ({ tab, frameId: 0, url: "https://www.youtube.com/results?search_query=agents" });
+
+test("a judged video keeps its summary for the next description, but not in private tabs", async () => {
+  const { sent, replies, tab, receive } = extension();
+  replies.judgeVideo = { summary: "A lecture", isMatch: false };
+  await receive(video, searchPage({ ...tab, incognito: true }));
+  assert.equal((await receive(video, searchPage(tab))).isMatch, false);
+  await receive({ ...video, wish: "lectures" }, searchPage(tab));
+  const requests = sent.filter(({ name }) => name === "judgeVideo");
+  assert.deepEqual(requests.map(({ summary }) => summary), [undefined, undefined, "A lecture"]);
+  assert.equal(requests[2].wish, "lectures");
+});
+
+test("only YouTube pages can have videos judged", async () => {
+  const { sent, tab, receive } = extension();
+  await receive(video, { tab, frameId: 0, url: "https://site.example/" });
+  assert.equal(sent.some(({ name }) => name === "judgeVideo"), false);
+});

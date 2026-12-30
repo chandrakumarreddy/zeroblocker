@@ -40,6 +40,21 @@
           page to apply it.
         </p>
       </div>
+      <form id="videos" class="card" hidden>
+        <label class="option">
+          <span>Filter YouTube search</span>
+          <input id="videos-on" type="checkbox" role="switch" aria-describedby="videos-note" />
+        </label>
+        <div id="videos-wish" hidden>
+          <label for="wish">Videos I want</label>
+          <textarea id="wish" rows="3" maxlength="300" placeholder="Coding tutorials on building AI agents, no hype or news"></textarea>
+          <button id="videos-save" type="submit">Save</button>
+        </div>
+        <p id="videos-note" class="note">
+          Reads the transcript of each search result and hides the ones that do not fit. Apple Intelligence checks them
+          on this device, about 6 seconds each.
+        </p>
+      </form>
       <button id="open" type="button" class="secondary">Open ZeroBlocker app</button>
     </main>
     <main id="resources" hidden>

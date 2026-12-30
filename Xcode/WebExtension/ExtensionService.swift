@@ -183,7 +183,7 @@ actor ExtensionService {
         case let .log(items):
             try ScriptletLog(directory: store.directory).append(items)
             return .done
-        case .version, .openApp, .setWhitelisted:
+        case .version, .openApp, .setWhitelisted, .judgeVideo:
             return .done
         }
     }
