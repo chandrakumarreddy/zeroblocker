@@ -6,8 +6,12 @@ import { page, read } from "./support.mjs";
 function result(id) {
   const attributes = {};
   return {
+    ...element("ytd-video-renderer"),
     attributes,
-    querySelector: (selector) => (selector === "a#video-title" ? { href: `/watch?v=${id}`, textContent: ` ${id} ` } : null),
+    querySelector(selector) {
+      if (selector === ".zeroblocker-fold") return this.children.find(({ className }) => className === "zeroblocker-fold") ?? null;
+      return selector === "a#video-title" ? { href: `/watch?v=${id}`, textContent: ` ${id} `, focus() {} } : null;
+    },
     getAttribute: (name) => attributes[name] ?? null,
     setAttribute: (name, value) => void (attributes[name] = value),
     removeAttribute: (name) => void delete attributes[name],
@@ -23,8 +27,11 @@ function element(tag) {
     parentElement: null,
     setAttribute() {},
     addEventListener(name, listener) { this.listeners[name] = listener; },
-    append(...items) { this.children.push(...items); },
-    prepend(item) { this.children.unshift(item); item.parentElement = this; },
+    append(...items) {
+      this.children.push(...items);
+      for (const item of items) item.parentElement = this;
+    },
+    blur() {},
     remove() { this.parentElement?.children.splice(this.parentElement.children.indexOf(this), 1); this.parentElement = null; },
     attachShadow() { return this; },
   };
@@ -34,18 +41,20 @@ function all(tag, node) {
   return node.children.flatMap((child) => [...(child.tag === tag ? [child] : []), ...all(tag, child)]);
 }
 
-function search(videoFilter, judge, transcripts) {
+function search(videoFilter, judge, transcripts, { isNarrow = false } = {}) {
   const items = Object.fromEntries(Object.keys(transcripts).map((id) => [id, result(id)]));
-  const primary = element("div");
+  const box = Object.assign(element("yt-searchbox"), { offsetWidth: isNarrow ? 0 : 500 });
+  const masthead = element("ytd-masthead");
   const saved = [];
-  const root = { isShown: false, hasAttribute() { return this.isShown; }, toggleAttribute() { this.isShown = !this.isShown; } };
+  const root = { attributes: {}, setAttribute(name, value) { this.attributes[name] = value; }, removeAttribute(name) { delete this.attributes[name]; } };
   const asked = [];
   let change;
   const document = {
     body: {},
+    documentElement: root,
     scripts: [{ textContent: `{"INNERTUBE_CLIENT_VERSION":"2.1"}` }],
     createElement: element,
-    querySelector: (selector) => (selector === "ytd-search #primary" ? primary : root),
+    querySelector: (selector) => ({ "yt-searchbox": box, "ytd-masthead": masthead })[selector] ?? null,
     querySelectorAll: () => Object.values(items),
   };
   const browser = {
@@ -61,32 +70,39 @@ function search(videoFilter, judge, transcripts) {
   const location = { pathname: "/results", href: "https://www.youtube.com/results?search_query=agents" };
   page({ document, browser, fetch, location, MutationObserver, btoa, clearTimeout }).run(read("youtube-search.js"));
   const states = () => Object.fromEntries(Object.entries(items).map(([id, item]) => [id, item.attributes["data-zeroblocker"]]));
-  const panel = () => {
-    const [input] = all("input", primary);
-    const [form] = all("form", primary);
-    const [progress] = all("progress", primary);
-    const [status] = all("span", primary);
-    const [submit, show, off] = all("button", primary);
-    return { input, form, progress, status, submit, show, off };
+  const line = () => {
+    const place = isNarrow ? masthead : box;
+    const [input, form, progress, status, submit, message] = ["input", "form", "progress", "span", "button", "p"].map((tag) => all(tag, place)[0]);
+    return { input, form, progress, status, submit, message };
   };
-  return { states, asked, root, saved, primary, panel, change: (newValue) => change({ videoFilter: { newValue } }, "local") };
+  const folds = () => Object.values(items).flatMap((item) => item.children).map((fold) => ({
+    text: all("span", fold)[0].textContent,
+    open: () => all("button", fold)[0].listeners.click({ stopPropagation() {} }),
+  }));
+  return { states, asked, root, saved, box, line, folds, change: (newValue) => change({ videoFilter: { newValue } }, "local") };
 }
 
 const wish = "coding tutorials";
 
-test("results that do not fit are hidden, and ones without a transcript stay", async () => {
+test("results that do not fit are folded, and ones without a transcript stay", async () => {
   const judge = ({ id }) => ({ isMatch: id === "good" });
-  const { states, asked, panel, root } = search({ isOn: true, wish }, judge, { good: "write code", bad: "big news", silent: "" });
+  const { states, asked, line, folds } = search({ isOn: true, wish }, judge, { good: "write code", bad: "big news", silent: "" });
   await wait(20);
   assert.deepEqual(states(), { good: "match", bad: "other", silent: "unchecked" });
   assert.deepEqual(asked.map(({ id, excerpts }) => [id, ...excerpts]), [["good", "write code"], ["bad", "big news"]]);
-  const { status, show, progress } = panel();
-  assert.equal(status.textContent, "Checked 3 videos · 1 hidden · 1 could not be checked");
-  assert.equal(progress.hidden, true);
-  assert.equal(show.textContent, "Show 1 hidden");
-  show.listeners.click();
-  assert.equal(root.isShown, true);
-  assert.equal(show.textContent, "Hide them again");
+  const { status, progress, submit } = line();
+  assert.equal(status.textContent, "1 fit");
+  assert.deepEqual([progress.hidden, submit.hidden], [true, true]);
+  assert.deepEqual(folds().map(({ text }) => text), ["bad"]);
+});
+
+test("opening a folded video shows only that one", async () => {
+  const { states, folds, line } = search({ isOn: true, wish }, () => ({ isMatch: false }), { one: "a", two: "b" });
+  await wait(20);
+  folds()[0].open();
+  assert.deepEqual(states(), { one: undefined, two: "other" });
+  assert.deepEqual(folds().map(({ text }) => text), ["two"]);
+  assert.equal(line().status.textContent, "0 fit");
 });
 
 test("nothing is read or hidden while the filter is off or has no description", async () => {
@@ -99,38 +115,52 @@ test("nothing is read or hidden while the filter is off or has no description", 
 });
 
 test("without Apple Intelligence every result stays and the page says why", async () => {
-  const { states, panel } = search({ isOn: true, wish }, () => ({ problem: "video-turned-off" }), { one: "a", two: "b", three: "c" });
+  const { states, line, root } = search({ isOn: true, wish }, () => ({ problem: "video-turned-off" }), { one: "a", two: "b", three: "c" });
   await wait(20);
   assert.deepEqual(states(), { one: undefined, two: undefined, three: undefined });
-  assert.match(panel().status.textContent, /Turn on Apple Intelligence/);
+  assert.match(line().message.textContent, /Turn on Apple Intelligence/);
+  assert.deepEqual([line().message.hidden, line().status.hidden], [false, true]);
+  assert.equal(root.attributes["data-zeroblocker-line"], "message");
 });
 
 test("progress is shown while results are being checked", async () => {
   const judge = ({ id }) => (id === "one" ? { isMatch: true } : new Promise(() => {}));
-  const { panel } = search({ isOn: true, wish }, judge, { one: "a", two: "b", three: "c" });
+  const { line } = search({ isOn: true, wish }, judge, { one: "a", two: "b", three: "c" });
   await wait(20);
-  const { status, progress } = panel();
-  assert.equal(status.textContent, "Checking video 2 of 3 · 0 hidden");
+  const { status, progress } = line();
+  assert.equal(status.textContent, "1 of 3");
   assert.deepEqual([progress.hidden, progress.value, progress.max], [false, 1, 3]);
 });
 
-test("the description is edited above the results, and the filter can be turned off there", async () => {
-  const { panel, saved, primary, change } = search({ isOn: true, wish: "" }, () => ({ isMatch: true }), { one: "text" });
+test("the description is edited in the line, and an empty one stops filtering", async () => {
+  const { line, states, saved, change } = search({ isOn: true, wish: "" }, () => ({ isMatch: false }), { one: "text" });
   await wait(10);
-  const { input, form, submit, off, status } = panel();
-  assert.match(status.textContent, /^Describe the videos you want/);
-  assert.equal(submit.disabled, true);
+  const { input, form, submit, status } = line();
+  assert.deepEqual([submit.hidden, submit.disabled], [false, true]);
   input.value = " only news ";
   input.listeners.input();
   assert.equal(submit.disabled, false);
   await form.listeners.submit({ preventDefault() {} });
-  off.listeners.click();
-  assert.deepEqual(JSON.parse(JSON.stringify(saved)), [
-    { videoFilter: { isOn: true, wish: "only news" } },
-    { videoFilter: { isOn: false, wish: "" } },
+  change({ isOn: true, wish: "only news" });
+  await wait(20);
+  assert.deepEqual([submit.hidden, status.textContent], [true, "0 fit"]);
+  input.value = "";
+  input.listeners.input();
+  assert.deepEqual([submit.hidden, submit.disabled, status.hidden], [false, false, true]);
+  await form.listeners.submit({ preventDefault() {} });
+  change({ isOn: true, wish: "" });
+  assert.deepEqual(states(), { one: undefined });
+  assert.deepEqual(JSON.parse(JSON.stringify(saved)).map(({ videoFilter }) => videoFilter), [
+    { isOn: true, wish: "only news" },
+    { isOn: true, wish: "" },
   ]);
-  change({ isOn: false, wish: "" });
-  assert.equal(primary.children.length, 0);
+});
+
+test("the line stays available when the search box is folded away", async () => {
+  const { line, box } = search({ isOn: true, wish }, () => ({ isMatch: true }), { one: "text" }, { isNarrow: true });
+  await wait(20);
+  assert.equal(box.children.length, 0);
+  assert.equal(line().status.textContent, "1 fit");
 });
 
 test("a new description checks the same results again", async () => {
@@ -151,10 +181,12 @@ test("a long transcript is sampled from start to end within the size limit", () 
 });
 
 test("turning the filter off shows every video again", async () => {
-  const { states, primary, change } = search({ isOn: true, wish }, () => ({ isMatch: false }), { bad: "big news" });
+  const { states, box, root, folds, change } = search({ isOn: true, wish }, () => ({ isMatch: false }), { bad: "big news" });
   await wait(20);
   assert.deepEqual(states(), { bad: "other" });
   change({ isOn: false, wish });
   assert.deepEqual(states(), { bad: undefined });
-  assert.equal(primary.children.length, 0);
+  assert.equal(box.children.length, 0);
+  assert.equal(folds().length, 0);
+  assert.deepEqual(root.attributes, {});
 });

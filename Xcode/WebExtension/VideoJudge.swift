@@ -23,13 +23,14 @@ enum VideoJudge {
         guard #available(macOS 26, iOS 26, visionOS 26, *) else { return ["problem": Problem.unsupported.rawValue] }
         do {
             let model = try availableModel()
-            let transcript = "Transcript excerpts:\n\(check.excerpts.joined(separator: "\n...\n"))"
-            do {
-                return ["isMatch": try await matches(check, content: transcript, with: model)]
-            } catch {
-                let gist = try await gist(of: transcript, with: model)
-                return ["isMatch": try await matches(check, content: "What is shown:\n\(gist)", with: model)]
+            for places in [[0, 2, 4], [1, 3]] {
+                let parts = excerpts(of: check, at: places)
+                if !parts.isEmpty, let isMatch = try? await matches(check, content: parts, with: model) {
+                    return ["isMatch": isMatch]
+                }
             }
+            let gist = try await gist(of: excerpts(of: check, at: [0, 2, 4]), with: model)
+            return ["isMatch": try await matches(check, content: "What is shown:\n\(gist)", with: model)]
         } catch let problem as Problem {
             return ["problem": problem.rawValue]
         } catch {
@@ -58,6 +59,11 @@ private extension VideoJudge {
         }
     }
 
+    static func excerpts(of check: VideoCheck, at places: [Int]) -> String {
+        let parts = places.filter(check.excerpts.indices.contains).map { check.excerpts[$0] }
+        return parts.isEmpty ? "" : "Transcript excerpts:\n\(parts.joined(separator: "\n...\n"))"
+    }
+
     static func gist(of transcript: String, with model: SystemLanguageModel) async throws -> String {
         let session = LanguageModelSession(model: model, instructions: """
         Say in English, in at most 40 words, what the speaker of a YouTube video shows or does, what kind of video \
@@ -69,13 +75,15 @@ private extension VideoJudge {
 
     static func matches(_ check: VideoCheck, content: String, with model: SystemLanguageModel) async throws -> Bool {
         let wish = VideoWish(check.wish)
-        let questions = wish.wanted.enumerated().map { ("wanted\($0.offset + 1)", "Is this true of the video: \($0.element)") }
-            + wish.unwanted.enumerated().map { ("unwanted\($0.offset + 1)", "Is the video mainly this: \($0.element)") }
-        let properties = questions.map { name, question in
+        let answers = ["yes", "partly", "no"]
+        let texts = wish.wanted.map { ("Is this true of the video: \($0)", "no") }
+            + wish.unwanted.map { ("Is the video mainly this: \($0)", "yes") }
+        let questions = zip("abcdefgh", texts).map { (name: String($0), text: $1.0, refusal: $1.1) }
+        let properties = questions.map { question in
             DynamicGenerationSchema.Property(
-                name: name,
-                description: question,
-                schema: DynamicGenerationSchema(name: "Answer-\(name)", anyOf: ["yes", "partly", "no"])
+                name: question.name,
+                description: question.text,
+                schema: DynamicGenerationSchema(name: "Answer-\(question.name)", anyOf: answers)
             )
         }
         let schema = try GenerationSchema(
@@ -94,11 +102,16 @@ private extension VideoJudge {
         \(content)
         """
         let options = GenerationOptions(samplingMode: .greedy, maximumResponseTokens: 150)
-        let answers = try await session.respond(to: prompt, schema: schema, options: options).content
-        return try questions.allSatisfy { name, _ in
-            let answer = try answers.value(String.self, forProperty: name)
-            return answer != (name.hasPrefix("unwanted") ? "yes" : "no")
+        var answered = 0
+        for try await snapshot in session.streamResponse(to: prompt, schema: schema, options: options) {
+            let given = questions.map { question in
+                (try? snapshot.rawContent.value(String.self, forProperty: question.name)).flatMap { answers.contains($0) ? $0 : nil }
+            }
+            if zip(questions, given).contains(where: { $0.refusal == $1 }) { return false }
+            answered = given.compactMap { $0 }.count
         }
+        guard answered == questions.count else { throw CancellationError() }
+        return true
     }
 }
 #endif
