@@ -106,16 +106,12 @@ test("fingerprinting protection shows as on when the status cannot be read", asy
   assert.equal(elements.fingerprinting.checked, true);
 });
 
-test("turning on the YouTube search filter asks for a description and saves it", async () => {
+test("turning on the YouTube search filter saves the choice", async () => {
   const { elements, sent } = popup(false);
   await wait(1);
-  assert.equal(elements["videos-wish"].hidden, true);
   elements["videos-on"].checked = true;
-  await elements["videos-on"].listeners.change();
-  assert.equal(elements["videos-wish"].hidden, false);
-  elements.wish.value = "only coding tutorials";
-  await elements.videos.listeners.submit({ preventDefault() {} });
-  assert.deepEqual(sent.at(-1), { name: "setVideoFilter", isOn: true, wish: "only coding tutorials" });
+  await elements["videos-on"].listeners.change({ currentTarget: elements["videos-on"] });
+  assert.deepEqual(sent.at(-1), { name: "setVideoFilter", isOn: true });
 });
 
 test("the YouTube search filter is offered only on the Mac", async () => {

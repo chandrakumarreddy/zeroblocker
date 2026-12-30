@@ -69,8 +69,7 @@ enum ExtensionRequest: Equatable, Sendable {
                 return nil
             }
             self = .judgeVideo(VideoCheck(
-                wish: wish, title: title, channel: channel, length: length,
-                excerpts: excerpts, summary: text("summary", limit: 2000)
+                wish: wish, title: title, channel: channel, length: length, excerpts: excerpts
             ))
         default:
             return nil

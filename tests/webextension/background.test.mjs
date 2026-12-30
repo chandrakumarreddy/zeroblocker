@@ -21,6 +21,7 @@ function extension(pageReply = {}) {
   const registered = [];
   const badges = {};
   const session = area();
+  const local = area();
   const tab = { id: 7, url: "https://site.example/", incognito: false };
   let listener;
   let update;
@@ -48,7 +49,7 @@ function extension(pageReply = {}) {
       onInstalled: { addListener: (added) => (install = added) },
       onStartup: event,
     },
-    storage: { session, local: area() },
+    storage: { session, local },
     scripting: {
       getRegisteredContentScripts: async () => [],
       registerContentScripts: async (scripts) => void registered.splice(0, Infinity, ...scripts.map(({ id }) => id)),
@@ -66,7 +67,7 @@ function extension(pageReply = {}) {
   };
   const target = page({ browser, structuredClone, clearTimeout });
   for (const name of ["scriptlets.js", "selection.js", "background.js"]) target.run(read(name));
-  return { sent, injected, registered, badges, replies, session, tab, install: () => install(), update: (...values) => update(...values), close: (id) => close(id), receive: (message, sender) => listener(message, sender) };
+  return { sent, injected, registered, badges, replies, session, local, tab, install: () => install(), update: (...values) => update(...values), close: (id) => close(id), receive: (message, sender) => listener(message, sender) };
 }
 
 const scriptlets = [
@@ -211,15 +212,23 @@ test("a reCAPTCHA frame gets no scripts but other frames do", async () => {
 const video = { name: "judgeVideo", id: "abc", wish: "coding tutorials", title: "T", channel: "C", length: "1:00", excerpts: ["hi"] };
 const searchPage = (tab) => ({ tab, frameId: 0, url: "https://www.youtube.com/results?search_query=agents" });
 
-test("a judged video keeps its summary for the next description, but not in private tabs", async () => {
+test("a video is judged once for each description, and never remembered in private tabs", async () => {
   const { sent, replies, tab, receive } = extension();
-  replies.judgeVideo = { summary: "A lecture", isMatch: false };
+  replies.judgeVideo = { isMatch: false };
   await receive(video, searchPage({ ...tab, incognito: true }));
+  await receive(video, searchPage(tab));
   assert.equal((await receive(video, searchPage(tab))).isMatch, false);
-  await receive({ ...video, wish: "lectures" }, searchPage(tab));
-  const requests = sent.filter(({ name }) => name === "judgeVideo");
-  assert.deepEqual(requests.map(({ summary }) => summary), [undefined, undefined, "A lecture"]);
-  assert.equal(requests[2].wish, "lectures");
+  replies.judgeVideo = { isMatch: true };
+  assert.equal((await receive({ ...video, wish: "lectures" }, searchPage(tab))).isMatch, true);
+  const wishes = sent.filter(({ name }) => name === "judgeVideo").map(({ wish }) => wish);
+  assert.deepEqual(wishes, ["coding tutorials", "coding tutorials", "lectures"]);
+});
+
+test("turning the video filter off and on keeps its description", async () => {
+  const { local, receive } = extension();
+  local.values.videoFilter = { isOn: true, wish: "lectures" };
+  await receive({ name: "setVideoFilter", isOn: false }, popup);
+  assert.deepEqual({ ...local.values.videoFilter }, { isOn: false, wish: "lectures" });
 });
 
 test("only YouTube pages can have videos judged", async () => {

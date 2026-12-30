@@ -1,39 +1,47 @@
-ytd-search ytd-video-renderer[data-zeroblocker="waiting"] {
-  opacity: 0.5;
+#zeroblocker-videos {
+  --zeroblocker-text: #0f0f0f;
+  --zeroblocker-panel: #f2f2f2;
+  --zeroblocker-field: #ffffff;
+  --zeroblocker-line: #909090;
+  --zeroblocker-link: #065fd4;
+  display: block;
+  margin: 1rem 0;
+}
+
+html[dark] #zeroblocker-videos {
+  --zeroblocker-text: #f1f1f1;
+  --zeroblocker-panel: #272727;
+  --zeroblocker-field: #0f0f0f;
+  --zeroblocker-line: #717171;
+  --zeroblocker-link: #3ea6ff;
 }
 
 ytd-search:not([data-zeroblocker-shown]) ytd-video-renderer[data-zeroblocker="other"] {
   display: none !important;
 }
 
-ytd-search ytd-video-renderer[data-zeroblocker="other"] {
-  opacity: 0.5;
+ytd-search ytd-video-renderer:is([data-zeroblocker="waiting"], [data-zeroblocker="other"], [data-zeroblocker="unchecked"]) {
+  position: relative;
 }
 
-#zeroblocker-videos {
-  position: fixed;
-  z-index: 2100;
-  bottom: 1.5rem;
-  left: 50%;
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  max-width: calc(100vw - 2rem);
-  padding: 0.75rem 1.25rem;
-  border-radius: 1.5rem;
-  font: 500 14px/1.4 Roboto, Arial, sans-serif;
+ytd-search ytd-video-renderer:is([data-zeroblocker="waiting"], [data-zeroblocker="other"], [data-zeroblocker="unchecked"])::before {
+  content: "Checking…";
+  position: absolute;
+  z-index: 1;
+  top: 0.5rem;
+  left: 0.5rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.25rem;
+  font: 500 12px/1.4 Roboto, Arial, sans-serif;
   color: #ffffff;
-  background: #1c1c1e;
-  box-shadow: 0 0.25rem 1rem rgb(0 0 0 / 0.35);
-  transform: translateX(-50%);
+  background: rgb(0 0 0 / 0.8);
+  pointer-events: none;
 }
 
-#zeroblocker-videos button {
-  flex: none;
-  padding: 0.25rem 0;
-  border: 0;
-  font: inherit;
-  color: #6cb4ff;
-  background: none;
-  cursor: pointer;
+ytd-search ytd-video-renderer[data-zeroblocker="other"]::before {
+  content: "Does not fit";
+}
+
+ytd-search ytd-video-renderer[data-zeroblocker="unchecked"]::before {
+  content: "Could not be checked";
 }

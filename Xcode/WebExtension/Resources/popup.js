@@ -47,8 +47,6 @@ function render(status) {
   element("fingerprinting").checked = status.isFingerprintingOn;
   element("badge").checked = status.isBadgeOn;
   element("videos-on").checked = status.videoFilter.isOn;
-  element("videos-wish").hidden = !status.videoFilter.isOn;
-  element("wish").value = status.videoFilter.wish;
   const isWeb = status.page === "web";
   element("site").hidden = !isWeb;
   element("host").textContent = isWeb ? status.host : "";
@@ -115,27 +113,7 @@ element("show").addEventListener("click", () => showResources(true));
 element("back").addEventListener("click", () => showResources(false));
 toggle("fingerprinting", "setFingerprinting", "isFingerprintingOn");
 toggle("badge", "setBadge", "isBadgeOn");
-
-async function saveVideoFilter() {
-  const isOn = element("videos-on").checked;
-  try {
-    await send({ name: "setVideoFilter", isOn, wish: element("wish").value });
-    element("videos-wish").hidden = !isOn;
-    element("videos-save").textContent = "Saved";
-  } catch {
-    element("message").textContent = "The setting could not be changed. Try again.";
-  }
-}
-
-element("videos-on").addEventListener("change", async () => {
-  await saveVideoFilter();
-  element("videos-save").textContent = "Save";
-});
-element("wish").addEventListener("input", () => (element("videos-save").textContent = "Save"));
-element("videos").addEventListener("submit", (event) => {
-  event.preventDefault();
-  return saveVideoFilter();
-});
+toggle("videos-on", "setVideoFilter", "isOn");
 
 element("open").addEventListener("click", async () => {
   if (!isMac) {

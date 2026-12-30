@@ -15,13 +15,34 @@ function transcriptExcerpts(text) {
 function videoStatus(verdicts) {
   const count = (verdict) => verdicts.filter((value) => value === verdict).length;
   const waiting = count("waiting");
+  const hidden = count("other");
   const skipped = count("unchecked");
   return [
-    waiting > 0 ? `Checking transcripts, ${verdicts.length - waiting} of ${verdicts.length} done` : "Transcripts checked",
-    `${count("other")} hidden`,
+    waiting > 0
+      ? `Checking video ${verdicts.length - waiting + 1} of ${verdicts.length}`
+      : `Checked ${verdicts.length} ${verdicts.length === 1 ? "video" : "videos"}`,
+    `${hidden} hidden`,
     ...(skipped > 0 ? [`${skipped} could not be checked`] : []),
   ].join(" · ");
 }
+
+const panelStyle = `
+  form, div { display: flex; align-items: center; gap: 0.75rem; }
+  form { font: 400 14px/1.4 Roboto, Arial, sans-serif; color: var(--zeroblocker-text); }
+  section { display: grid; gap: 0.75rem; padding: 1rem; border-radius: 0.75rem; background: var(--zeroblocker-panel); }
+  div { min-height: 1.5rem; font: 400 13px/1.4 Roboto, Arial, sans-serif; color: var(--zeroblocker-text); }
+  label { flex: none; font-weight: 500; }
+  input { flex: 1; min-width: 0; padding: 0.5rem 0.75rem; border: 1px solid var(--zeroblocker-line); border-radius: 0.5rem; font: inherit; color: inherit; background: var(--zeroblocker-field); }
+  span { flex: 1; }
+  button { flex: none; padding: 0.25rem 0; border: 0; font: inherit; font-weight: 500; color: var(--zeroblocker-link); background: none; cursor: pointer; }
+  form button { padding: 0.5rem 1rem; border-radius: 1.25rem; color: var(--zeroblocker-panel); background: var(--zeroblocker-text); }
+  form button:disabled { opacity: 0.4; cursor: default; }
+  progress { appearance: none; width: 100%; height: 0.25rem; border-radius: 0.25rem; overflow: hidden; }
+  progress::-webkit-progress-bar { background: var(--zeroblocker-line); }
+  progress::-webkit-progress-value { background: var(--zeroblocker-link); }
+  :focus-visible { outline: 2px solid var(--zeroblocker-link); outline-offset: 2px; }
+  [hidden] { display: none; }
+`;
 
 (() => {
   const problems = {
@@ -36,7 +57,7 @@ function videoStatus(verdicts) {
   let problem = null;
   let running = 0;
   let timer = null;
-  let bar = null;
+  let panel = null;
 
   const isActive = () => filter.isOn && location.pathname === "/results";
 
@@ -87,35 +108,69 @@ function videoStatus(verdicts) {
     return reply.isMatch ? "match" : "other";
   };
 
-  const showBar = (found) => {
-    if (!isActive() || (found.length === 0 && !problem && filter.wish)) {
-      bar?.remove();
+  const save = (changes) => browser.storage.local.set({ videoFilter: { ...filter, ...changes } });
+
+  const makePanel = () => {
+    const make = (tag, properties = {}, ...children) => {
+      const made = Object.assign(document.createElement(tag), properties);
+      made.append(...children);
+      return made;
+    };
+    const host = make("div", { id: "zeroblocker-videos" });
+    const input = make("input", {
+      id: "wish", type: "text", maxLength: 300, autocomplete: "off",
+      placeholder: "Coding tutorials on building AI agents, no hype or news",
+    });
+    const apply = make("button", { type: "submit", textContent: "Apply" });
+    const form = make("form", {}, make("label", { htmlFor: "wish", textContent: "Show only" }), input, apply);
+    const status = make("span");
+    const show = make("button", { type: "button" });
+    const off = make("button", { type: "button", textContent: "Turn off filter" });
+    const progress = make("progress", { ariaLabel: "Videos checked" });
+    status.setAttribute("role", "status");
+    input.addEventListener("input", () => (apply.disabled = input.value.trim() === filter.wish));
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      return save({ wish: input.value.trim() });
+    });
+    show.addEventListener("click", () => {
+      document.querySelector("ytd-search").toggleAttribute("data-zeroblocker-shown");
+      update();
+    });
+    off.addEventListener("click", () => save({ isOn: false }));
+    for (const name of ["keydown", "keypress", "keyup"]) host.addEventListener(name, (event) => event.stopPropagation());
+    host.attachShadow({ mode: "closed" }).append(
+      make("style", { textContent: panelStyle }),
+      make("section", {}, form, progress, make("div", {}, status, show, off)),
+    );
+    return { host, input, apply, status, show, progress };
+  };
+
+  const showPanel = (found) => {
+    const place = isActive() && document.querySelector("ytd-search #primary");
+    if (!place) {
+      panel?.host.remove();
       return;
     }
-    if (!bar) {
-      bar = document.createElement("div");
-      bar.id = "zeroblocker-videos";
-      const status = document.createElement("span");
-      const button = document.createElement("button");
-      status.setAttribute("role", "status");
-      button.type = "button";
-      button.addEventListener("click", () => {
-        document.querySelector("ytd-search")?.toggleAttribute("data-zeroblocker-shown");
-        update();
-      });
-      bar.append(status, button);
+    if (!panel) {
+      panel = makePanel();
+      panel.input.value = filter.wish;
+      panel.apply.disabled = true;
     }
-    const [status, button] = bar.children;
-    const isShown = document.querySelector("ytd-search")?.hasAttribute("data-zeroblocker-shown");
+    const isShown = document.querySelector("ytd-search").hasAttribute("data-zeroblocker-shown");
     const values = found.map(({ id }) => verdicts.get(id) ?? "waiting");
+    const hidden = values.filter((value) => value === "other").length;
+    const waiting = values.filter((value) => value === "waiting").length;
     const message = !filter.wish
-      ? "Describe the videos you want in the ZeroBlocker popup."
-      : (problems[problem] ?? videoStatus(values));
-    if (status.textContent !== message) status.textContent = message;
-    const label = isShown ? "Hide them" : "Show hidden";
-    if (button.textContent !== label) button.textContent = label;
-    button.hidden = !values.includes("other");
-    if (!bar.isConnected) document.body.append(bar);
+      ? "Describe the videos you want. Each transcript is checked, and videos that do not fit are hidden."
+      : (problems[problem] ?? (values.length > 0 ? videoStatus(values) : "Waiting for results"));
+    if (panel.status.textContent !== message) panel.status.textContent = message;
+    panel.show.textContent = isShown ? "Hide them again" : `Show ${hidden} hidden`;
+    panel.show.hidden = hidden === 0;
+    panel.progress.max = Math.max(values.length, 1);
+    panel.progress.value = values.length - waiting;
+    panel.progress.hidden = !filter.wish || Boolean(problem) || waiting === 0;
+    if (panel.host.parentElement !== place) place.prepend(panel.host);
   };
 
   const work = async () => {
@@ -135,18 +190,22 @@ function videoStatus(verdicts) {
     clearTimeout(timer);
     timer = null;
     const isFiltering = isActive() && filter.wish && !problem;
-    const found = isActive() ? results() : [];
+    const found = results();
     for (const { item, id } of found) {
       const verdict = isFiltering ? (verdicts.get(id) ?? "waiting") : null;
       if (verdict === null) item.removeAttribute("data-zeroblocker");
       else if (item.getAttribute("data-zeroblocker") !== verdict) item.setAttribute("data-zeroblocker", verdict);
     }
-    showBar(found);
+    showPanel(isActive() ? found : []);
     while (isFiltering && running < 2 && found.some(({ id }) => !verdicts.has(id))) work();
   }
 
   const apply = (value) => {
     filter = value ?? noFilter;
+    if (panel) {
+      panel.input.value = filter.wish;
+      panel.apply.disabled = true;
+    }
     verdicts = new Map();
     problem = null;
     update();

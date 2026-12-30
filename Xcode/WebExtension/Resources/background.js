@@ -203,17 +203,21 @@ async function setBadge(isBadgeOn) {
   return {};
 }
 
-async function setVideoFilter(isOn, wish) {
-  await browser.storage.local.set({ videoFilter: { isOn, wish: String(wish).trim().slice(0, 300) } });
+async function setVideoFilter(isOn) {
+  const { videoFilter } = await browser.storage.local.get("videoFilter");
+  await browser.storage.local.set({ videoFilter: { wish: "", ...videoFilter, isOn } });
   return {};
 }
 
 async function judgeVideo({ tab }, { id, wish, title, channel, length, excerpts }) {
   const key = `video-${id}`;
-  const { [key]: summary } = await browser.storage.session.get(key);
-  const reply = await native({ name: "judgeVideo", wish, title, channel, length, excerpts, ...(summary && { summary }) });
-  if (reply.summary && !summary && !tab.incognito) await browser.storage.session.set({ [key]: reply.summary }).catch(() => {});
-  return { isMatch: reply.isMatch, problem: reply.problem };
+  const { [key]: known } = await browser.storage.session.get(key);
+  if (known?.wish === wish) return { isMatch: known.isMatch };
+  const { isMatch, problem } = await native({ name: "judgeVideo", wish, title, channel, length, excerpts });
+  if (typeof isMatch === "boolean" && !tab.incognito) {
+    await browser.storage.session.set({ [key]: { wish, isMatch } }).catch(() => {});
+  }
+  return { isMatch, problem };
 }
 
 async function openApp() {
@@ -237,7 +241,7 @@ browser.runtime.onMessage.addListener((message, sender) => {
       case "setBadge":
         return setBadge(message.isBadgeOn === true);
       case "setVideoFilter":
-        return setVideoFilter(message.isOn === true, message.wish ?? "");
+        return setVideoFilter(message.isOn === true);
       default:
         return openApp();
     }
