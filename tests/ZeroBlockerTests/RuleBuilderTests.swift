@@ -99,6 +99,47 @@ final class RuleBuilderTests: XCTestCase {
         )
     }
 
+    func testListsCannotBlockCaptchasOrCheckouts() throws {
+        let needed = [
+            "https://js.stripe.com/v3/", "https://m.stripe.network/inner.html", "https://m.stripe.com/6",
+            "https://r.stripe.com/b", "https://checkout.stripe.com/c/pay/1", "https://js.hcaptcha.com/1/api.js",
+            "https://newassets.hcaptcha.com/captcha/v1/1/static/hcaptcha.html",
+            "https://www.recaptcha.net/recaptcha/api.js", "https://www.google.com/recaptcha/api2/anchor?k=1",
+            "https://www.gstatic.com/recaptcha/releases/1/recaptcha__en.js",
+            "https://challenges.cloudflare.com/turnstile/v0/api.js", "https://client-api.arkoselabs.com/v2/1/api.js",
+            "https://static.geetest.com/v4/gt4.js", "https://geo.captcha-delivery.com/captcha/",
+            "https://checkout.razorpay.com/v1/checkout.js", "https://www.paypal.com/sdk/js?client-id=1",
+            "https://sdk.mercadopago.com/js/v2",
+        ]
+        let ordinary = [
+            "https://ads.example/ad.js", "https://www.google.com/pagead/1p-user-list/1/",
+            "https://www.gstatic.com/ads/a.js", "https://t.paypal.com/ts?v=1", "https://notstripe.com/a.js",
+            "https://ads.example/?next=https://js.stripe.com/v3/",
+        ]
+        let list = [SafariRule(trigger: .init(urlFilter: ".*"), action: .init(type: "block"))]
+        for blocker in ContentBlocker.allCases {
+            let matcher = try RuleMatcher(builder.rules(for: blocker, in: everything, lists: list))
+            for type in ["script", "document", "ping", "fetch"] {
+                for url in needed {
+                    XCTAssertEqual(matcher.decision(for: request(url, type)), .ignore, "\(blocker.name) \(type) \(url)")
+                }
+                for url in ordinary {
+                    XCTAssertEqual(matcher.decision(for: request(url, type)), .block, "\(blocker.name) \(type) \(url)")
+                }
+            }
+        }
+    }
+
+    func testACustomRuleCanStillBlockACheckout() throws {
+        everything.customRules = [CustomRule(value: "js\\.stripe\\.com")]
+        let matcher = try RuleMatcher(builder.rules(for: .ads, in: everything))
+        XCTAssertEqual(matcher.decision(for: request("https://js.stripe.com/v3/", "script")), .block)
+    }
+
+    private func request(_ url: String, _ type: String) -> RuleRequest {
+        RuleRequest(url: url, pageDomain: "shop.example", resourceType: type, loadType: "third-party")
+    }
+
     func testVerifierRejectsAnInvalidPattern() async {
         do {
             try await RuleVerifier.verify([RuleBuilder.rule(for: CustomRule(value: "ads("))])

@@ -52,8 +52,9 @@ struct RuleBuilder: Sendable {
             where subcategory.blocker == blocker && preferences.subcategories.contains(subcategory) {
                 head += builtIn[subcategory] ?? []
             }
+            tail = TrustedService.rules
         }
-        if blocker == .ads, preferences.usesCustomRules { tail = preferences.customRules.map(Self.rule) }
+        if blocker == .ads, preferences.usesCustomRules { tail += preferences.customRules.map(Self.rule) }
         guard !head.isEmpty || !tail.isEmpty else { return ([Self.placeholder], []) }
         let whitelist = preferences.whitelist(for: blocker)
         if !whitelist.isEmpty {

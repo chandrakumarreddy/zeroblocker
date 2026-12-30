@@ -45,6 +45,15 @@ test("built-in scripts follow protection, whitelist and the opt-in setting", () 
   assert.deepEqual([...fingerprint.excludeMatches], ["*://*.site.example/*"]);
 });
 
+test("fingerprinting protection stays off on checkout pages", () => {
+  const settings = {
+    isProtectionOn: true, whitelist: ["site.example"], adsAllowed: [], serviceHosts: ["pay.example"],
+    blocksYouTubeAds: false, blocksXAds: false,
+  };
+  const [fingerprint] = builtInScripts(settings, true);
+  assert.deepEqual([...fingerprint.excludeMatches], ["*://*.site.example/*", "*://*.pay.example/*"]);
+});
+
 test("matches are counted per category and repeated addresses are listed once", () => {
   const state = addMatches(emptyTabState(), [
     { url: "https://a.example/1", category: "ads" },

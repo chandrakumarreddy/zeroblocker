@@ -17,6 +17,7 @@
 - Advanced rules: scriptlet lists that you add yourself run only after you trust them.
 - VoiceOver labels and layouts for large text.
 - A card for each category with its own switch and rule count, and a sidebar with a detail pane on Mac and iPad.
+- CAPTCHAs and payment checkouts such as Stripe are never blocked, whatever the filter lists say.
 - YouTube ads are skipped, and promoted posts on X are hidden. Each has its own switch.
 - A website can show ads while its trackers stay blocked.
 - A switch for all custom rules, and a switch for the number on the Safari toolbar button.

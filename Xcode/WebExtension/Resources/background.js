@@ -114,7 +114,7 @@ async function runBuiltInFrameScripts(host, allowsAds, target) {
 async function runPage({ tab, frameId, url }) {
   const host = pageHost(url);
   const topHost = frameId === 0 ? host : pageHost(tab.url);
-  if (!host || !topHost) return;
+  if (!host || !topHost || (frameId !== 0 && isRecaptchaFrame(url))) return;
   const visit = currentVisit(tab.id);
   const { isActive, allowsAds, revision, scriptlets } = await pageSettings(host, topHost, tab.incognito);
   const target = { tabId: tab.id, frameIds: [frameId] };

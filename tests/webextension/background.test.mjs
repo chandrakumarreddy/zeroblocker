@@ -198,3 +198,12 @@ test("a list that is no longer trusted does not run on the next page load", asyn
   await receive({ name: "page" }, sender);
   assert.equal(injected.length, 1);
 });
+
+test("a reCAPTCHA frame gets no scripts but other frames do", async () => {
+  const { injected, install, tab, receive } = extension({ scriptlets: [{ ...scriptlets[0], domains: [] }] });
+  await install();
+  await receive({ name: "page" }, { tab, frameId: 3, url: "https://www.google.com/recaptcha/api2/anchor?k=1" });
+  assert.equal(injected.length, 0);
+  await receive({ name: "page" }, { tab, frameId: 4, url: "https://www.google.com/maps/embed" });
+  assert.equal(injected.length, 2);
+});
