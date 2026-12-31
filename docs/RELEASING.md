@@ -98,12 +98,14 @@ Then turn on Pages for that branch in the repository settings. The feeds will be
 
    The files are in `build/release`. The disk image name ends in `-unsigned`. Don't
    publish it.
-4. Merge to `main`, then tag that commit and push the tag:
+4. Run `make check-youtube`, then install the build and check in Safari that a YouTube
+   video plays with sound after a reload and after you open the next video.
+5. Merge to `main`, then tag that commit and push the tag:
 
        git tag v0.1.0
        git push origin v0.1.0
 
-5. When the workflow finishes, download the disk image, open it on another Mac, and
+6. When the workflow finishes, download the disk image, open it on another Mac, and
    check that the previous version offers the update.
 
 ## Build a signed release on your Mac

@@ -7,11 +7,16 @@
   let asksWithoutAds = true;
   let hasAsked = false;
   let videoToReload = null;
+  const withSound = new Set();
 
   const noteRefusal = (value) => {
     if (!asksWithoutAds || !hasAsked || value.playabilityStatus?.status !== "UNPLAYABLE") return;
     asksWithoutAds = false;
     videoToReload = value.videoDetails?.videoId ?? null;
+  };
+
+  const keepSound = (value) => {
+    if (withSound.has(value.videoDetails?.videoId)) delete value.playerConfig?.audioConfig?.muteOnStart;
   };
 
   const prune = (value, depth = 0) => {
@@ -21,6 +26,7 @@
       return value;
     }
     noteRefusal(value);
+    keepSound(value);
     for (const field of adFields) {
       if (field in value) delete value[field];
     }
@@ -43,11 +49,18 @@
     window.ytInitialData?.topbar?.desktopTopbarRenderer?.logo?.topbarLogoRenderer?.iconImage?.iconType ===
     "YOUTUBE_PREMIUM_LOGO";
 
+  const isPreview = (request) => request.params?.startsWith?.("YAHIAQ") === true;
+
   const withoutAds = (body) => {
     if (!asksWithoutAds || !body?.context?.client || isPremium()) return body;
     const request = body.playerRequest ?? body;
     if (!request.playbackContext?.contentPlaybackContext) return body;
+    if (isPreview(request)) {
+      withSound.delete(request.videoId);
+      return body;
+    }
     hasAsked = true;
+    withSound.add(request.videoId);
     const direct = { ...request, params: "eAFgAQ" };
     return body.playerRequest ? { ...body, playerRequest: direct } : direct;
   };
@@ -62,14 +75,27 @@
   };
 
   const reloadVideo = () => {
-    if (!videoToReload || window.location?.pathname !== "/watch") return;
+    if (!videoToReload || window.location?.pathname !== "/watch") return false;
     const player = document.querySelector("#movie_player");
-    if (!player?.loadVideoById) return;
+    if (!player?.loadVideoById) return false;
     const id = videoToReload;
     videoToReload = null;
-    if (player.getVideoData?.()?.video_id !== id) return;
+    if (player.getVideoData?.()?.video_id !== id) return false;
     player.loadVideoById(id, player.getPlayerResponse?.()?.playerConfig?.playbackStartConfig?.startSeconds ?? 0);
+    return true;
   };
+
+  const reloadBeforePlay = (video) => {
+    if (!videoToReload || navigator.userActivation?.isActive || !video.closest?.("#movie_player")) return false;
+    return reloadVideo();
+  };
+
+  HTMLMediaElement.prototype.play = new Proxy(HTMLMediaElement.prototype.play, {
+    apply: (target, video, values) =>
+      reloadBeforePlay(video)
+        ? Promise.reject(new DOMException("The operation was aborted.", "AbortError"))
+        : Reflect.apply(target, video, values),
+  });
 
   document.addEventListener("loadstart", reloadVideo, true);
 
