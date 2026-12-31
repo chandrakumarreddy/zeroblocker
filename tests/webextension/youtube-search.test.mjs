@@ -172,17 +172,32 @@ test("clearing text that was never applied only empties the line", async () => {
   assert.deepEqual([input.value, clear.hidden, saved.length], ["", true, 0]);
 });
 
-test("an icon in the search field turns the filter on and off, and nothing else shows while it is off", async () => {
-  const { icon, box, saved, change } = search(undefined, () => ({ isMatch: true }), { one: "text" });
+test("an icon in the search field shows the line on this page only, so the next page starts without it", async () => {
+  const { icon, box, saved, line, change } = search({ isOn: false, wish }, () => ({ isMatch: true }), { one: "text" });
   await wait(10);
   assert.equal(box.children.length, 0);
   assert.equal(icon().attributes["aria-pressed"], "false");
   await icon().listeners.click({ stopPropagation() {} });
+  await wait(10);
+  assert.equal(line().status.textContent, "1 fit");
+  assert.equal(icon().attributes["aria-pressed"], "true");
+  line().input.value = "news";
+  await line().form.listeners.submit({ preventDefault() {} });
+  assert.deepEqual(JSON.parse(JSON.stringify(saved)), [{ videoFilter: { isOn: false, wish: "news" } }]);
+  change({ isOn: false, wish: "news" });
+  assert.equal(box.children.length, 1);
+  await icon().listeners.click({ stopPropagation() {} });
+  assert.equal(box.children.length, 0);
+  assert.equal(saved.length, 1);
+});
+
+test("the popup switch shows and hides the line on an open page", async () => {
+  const { box, change } = search(undefined, () => ({ isMatch: true }), { one: "text" });
+  await wait(10);
   change({ isOn: true, wish: "" });
   assert.equal(box.children.length, 1);
-  assert.equal(icon().attributes["aria-pressed"], "true");
-  await icon().listeners.click({ stopPropagation() {} });
-  assert.deepEqual(JSON.parse(JSON.stringify(saved)).map(({ videoFilter }) => videoFilter), [{ isOn: true, wish: "" }, { isOn: false, wish: "" }]);
+  change({ isOn: false, wish: "" });
+  assert.equal(box.children.length, 0);
 });
 
 test("the icon comes and goes with the search results page", async () => {

@@ -19,7 +19,7 @@
 - A card for each category with its own switch and rule count, and a sidebar with a detail pane on Mac and iPad.
 - CAPTCHAs and payment checkouts such as Stripe are never blocked, whatever the filter lists say.
 - YouTube ads are skipped, and promoted posts on X are hidden. Each has its own switch.
-- Optional YouTube search filter, off until you click its icon in the search box: describe the videos you want, and results whose transcript does not fit are hidden. A button clears the description. It needs a Mac with Apple Intelligence.
+- Optional YouTube search filter, hidden on each page until you click its icon in the search box: describe the videos you want, and results whose transcript does not fit are hidden. A button clears the description. It needs a Mac with Apple Intelligence.
 - A website can show ads while its trackers stay blocked.
 - A switch for all custom rules, and a switch for the number on the Safari toolbar button.
 - Filter lists update in the background on iPhone and iPad.
