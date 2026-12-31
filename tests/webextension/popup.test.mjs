@@ -3,10 +3,11 @@ import { test } from "node:test";
 import { setTimeout as wait } from "node:timers/promises";
 import { page, read } from "./support.mjs";
 
-function popup(isWhitelisted, fail = false, status = {}) {
-  const site = { page: "web", host: "site.example", isProtectionOn: true, isWhitelisted, keepsTrackers: false, count: 0, categories: {}, unsupported: 0, ...status };
+function popup(isWhitelisted, fail = false, status = {}, os = "ios") {
+  const site = { page: "web", host: "site.example", isProtectionOn: true, isWhitelisted, keepsTrackers: false, count: 0, categories: {}, unsupported: 0, videoFilter: { isOn: false, wish: "" }, ...status };
   const answers = [];
   const saved = [];
+  const sent = [];
   const elements = {};
   const make = () => ({
     attributes: {},
@@ -25,6 +26,7 @@ function popup(isWhitelisted, fail = false, status = {}) {
     createElement: make,
   };
   const sendMessage = async (message) => {
+    sent.push({ ...message });
     if (status instanceof Error) throw status;
     if (message.name !== "setWhitelisted") return { ...site };
     answers.push(message.isWhitelisted);
@@ -34,10 +36,10 @@ function popup(isWhitelisted, fail = false, status = {}) {
     saved.push([message.isWhitelisted, message.keepsTrackers]);
     return { needsApp: false };
   };
-  const browser = { runtime: { sendMessage, getPlatformInfo: async () => ({ os: "ios" }) } };
+  const browser = { runtime: { sendMessage, getPlatformInfo: async () => ({ os }) } };
   page({ document, browser }).run(read("popup.js"));
   const chosen = () => ["yes", "no"].filter((id) => elements[id].attributes["aria-pressed"] === "true").join();
-  return { elements, answers, saved, chosen, tap: (id) => elements[id].listeners.click() };
+  return { elements, answers, saved, sent, chosen, tap: (id) => elements[id].listeners.click() };
 }
 
 test("answering No stops blocking on the site and Yes starts it again", async () => {
@@ -102,4 +104,20 @@ test("fingerprinting protection shows as on when the status cannot be read", asy
   const { elements } = popup(false, false, new Error("failed"));
   await wait(1);
   assert.equal(elements.fingerprinting.checked, true);
+});
+
+test("turning on the YouTube search filter saves the choice", async () => {
+  const { elements, sent } = popup(false);
+  await wait(1);
+  elements["videos-on"].checked = true;
+  await elements["videos-on"].listeners.change({ currentTarget: elements["videos-on"] });
+  assert.deepEqual(sent.at(-1), { name: "setVideoFilter", isOn: true });
+});
+
+test("the YouTube search filter is offered only on the Mac", async () => {
+  for (const [os, isHidden] of [["mac", false], ["ios", true]]) {
+    const { elements } = popup(false, false, {}, os);
+    await wait(1);
+    assert.equal(elements.videos.hidden, isHidden, os);
+  }
 });

@@ -46,6 +46,7 @@ function render(status) {
   element("home").setAttribute("aria-busy", "false");
   element("fingerprinting").checked = status.isFingerprintingOn;
   element("badge").checked = status.isBadgeOn;
+  element("videos-on").checked = status.videoFilter.isOn;
   const isWeb = status.page === "web";
   element("site").hidden = !isWeb;
   element("host").textContent = isWeb ? status.host : "";
@@ -70,7 +71,7 @@ function render(status) {
 }
 
 async function refresh() {
-  render(await send({ name: "status" }).catch(() => ({ page: "failed", isFingerprintingOn: true, isBadgeOn: true })));
+  render(await send({ name: "status" }).catch(() => ({ page: "failed", isFingerprintingOn: true, isBadgeOn: true, videoFilter: { isOn: false, wish: "" } })));
 }
 
 async function answer(isBlocking, keepsTrackers = false) {
@@ -112,6 +113,7 @@ element("show").addEventListener("click", () => showResources(true));
 element("back").addEventListener("click", () => showResources(false));
 toggle("fingerprinting", "setFingerprinting", "isFingerprintingOn");
 toggle("badge", "setBadge", "isBadgeOn");
+toggle("videos-on", "setVideoFilter", "isOn");
 
 element("open").addEventListener("click", async () => {
   if (!isMac) {
@@ -128,6 +130,9 @@ element("open").addEventListener("click", async () => {
 
 browser.runtime
   .getPlatformInfo()
-  .then(({ os }) => (isMac = os === "mac"))
+  .then(({ os }) => {
+    isMac = os === "mac";
+    element("videos").hidden = !isMac;
+  })
   .catch(() => {});
 refresh();
