@@ -24,7 +24,8 @@ function element(tag) {
     listeners: {},
     textContent: "",
     parentElement: null,
-    setAttribute() {},
+    attributes: {},
+    setAttribute(name, value) { this.attributes[name] = value; },
     addEventListener(name, listener) { this.listeners[name] = listener; },
     append(...items) {
       this.children.push(...items);
@@ -45,6 +46,7 @@ function search(videoFilter, judge, transcripts, { isNarrow = false } = {}) {
   const items = Object.fromEntries(Object.keys(transcripts).map((id) => [id, result(id)]));
   const box = Object.assign(element("yt-searchbox"), { offsetWidth: isNarrow ? 0 : 500 });
   const masthead = element("ytd-masthead");
+  const [field, center] = [element("div"), element("div")];
   const saved = [];
   const root = { attributes: {}, setAttribute(name, value) { this.attributes[name] = value; }, removeAttribute(name) { delete this.attributes[name]; } };
   const asked = [];
@@ -54,7 +56,7 @@ function search(videoFilter, judge, transcripts, { isNarrow = false } = {}) {
     documentElement: root,
     scripts: [{ textContent: `{"INNERTUBE_CLIENT_VERSION":"2.1"}` }],
     createElement: element,
-    querySelector: (selector) => ({ "yt-searchbox": box, "ytd-masthead": masthead })[selector] ?? null,
+    querySelector: (selector) => ({ "yt-searchbox": box, "ytd-masthead": masthead, "yt-searchbox .ytSearchboxComponentInputBox": field, "ytd-masthead #center": center })[selector] ?? null,
     querySelectorAll: () => Object.values(items),
   };
   const browser = {
@@ -66,7 +68,8 @@ function search(videoFilter, judge, transcripts, { isNarrow = false } = {}) {
     const id = Object.keys(transcripts).find((id) => atob(params).includes(id));
     return new Response(JSON.stringify({ transcriptSegmentViewModel: { simpleText: transcripts[id] } }).replaceAll('""', "null"));
   };
-  class MutationObserver { observe() {} }
+  let mutate;
+  class MutationObserver { constructor(callback) { mutate = callback; } observe() {} }
   const location = { pathname: "/results", href: "https://www.youtube.com/results?search_query=agents" };
   page({ document, browser, fetch, location, MutationObserver, btoa, clearTimeout }).run(read("youtube-search.js"));
   const states = () => Object.fromEntries(Object.entries(items).map(([id, item]) => [id, item.attributes["data-zeroblocker"]]));
@@ -76,7 +79,8 @@ function search(videoFilter, judge, transcripts, { isNarrow = false } = {}) {
     const [clear, submit] = ["button", "submit"].map((type) => all("button", place).find((button) => button.type === type));
     return { input, form, progress, status, clear, submit, message };
   };
-  return { states, asked, items, root, saved, box, line, change: (newValue) => change({ videoFilter: { newValue } }, "local") };
+  const icon = () => all("button", isNarrow ? center : field)[0];
+  return { states, asked, items, root, saved, box, line, icon, location, mutate: () => mutate(), change: (newValue) => change({ videoFilter: { newValue } }, "local") };
 }
 
 const wish = "coding tutorials";
@@ -168,10 +172,37 @@ test("clearing text that was never applied only empties the line", async () => {
   assert.deepEqual([input.value, clear.hidden, saved.length], ["", true, 0]);
 });
 
+test("an icon in the search field turns the filter on and off, and nothing else shows while it is off", async () => {
+  const { icon, box, saved, change } = search(undefined, () => ({ isMatch: true }), { one: "text" });
+  await wait(10);
+  assert.equal(box.children.length, 0);
+  assert.equal(icon().attributes["aria-pressed"], "false");
+  await icon().listeners.click({ stopPropagation() {} });
+  change({ isOn: true, wish: "" });
+  assert.equal(box.children.length, 1);
+  assert.equal(icon().attributes["aria-pressed"], "true");
+  await icon().listeners.click({ stopPropagation() {} });
+  assert.deepEqual(JSON.parse(JSON.stringify(saved)).map(({ videoFilter }) => videoFilter), [{ isOn: true, wish: "" }, { isOn: false, wish: "" }]);
+});
+
+test("the icon comes and goes with the search results page", async () => {
+  const { icon, location, mutate } = search(undefined, () => ({ isMatch: true }), { one: "text" });
+  await wait(10);
+  location.pathname = "/watch";
+  mutate();
+  await wait(250);
+  assert.equal(icon(), undefined);
+  location.pathname = "/results";
+  mutate();
+  await wait(250);
+  assert.ok(icon());
+});
+
 test("the line stays available when the search box is folded away", async () => {
-  const { line, box } = search({ isOn: true, wish }, () => ({ isMatch: true }), { one: "text" }, { isNarrow: true });
+  const { line, box, icon } = search({ isOn: true, wish }, () => ({ isMatch: true }), { one: "text" }, { isNarrow: true });
   await wait(20);
   assert.equal(box.children.length, 0);
+  assert.ok(icon());
   assert.equal(line().status.textContent, "1 fit");
 });
 
