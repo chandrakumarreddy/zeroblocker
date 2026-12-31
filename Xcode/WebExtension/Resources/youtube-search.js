@@ -47,6 +47,7 @@ const lineStyle = `
   const noFilter = { isOn: false, wish: "" };
   const transcripts = new Map();
   let filter = noFilter;
+  let isOpen = false;
   let verdicts = new Map();
   let problem = null;
   let running = 0;
@@ -55,7 +56,7 @@ const lineStyle = `
   let icon = null;
 
   const isSearch = () => location.pathname === "/results";
-  const isActive = () => filter.isOn && isSearch();
+  const isActive = () => isOpen && isSearch();
 
   const results = () =>
     [...document.querySelectorAll("ytd-search ytd-video-renderer")].flatMap((item) => {
@@ -147,7 +148,8 @@ const lineStyle = `
     const made = make("button", { id: "zeroblocker-toggle", type: "button", title: "Filter videos", ariaLabel: "Filter videos" });
     made.addEventListener("click", (event) => {
       event.stopPropagation();
-      return save({ isOn: !filter.isOn });
+      isOpen = !isOpen;
+      restart();
     });
     return made;
   };
@@ -156,7 +158,7 @@ const lineStyle = `
     const place = isSearch() && document.querySelector(isFolded ? "ytd-masthead #center" : "yt-searchbox .ytSearchboxComponentInputBox");
     if (!place) return icon?.remove();
     icon ??= makeIcon();
-    icon.setAttribute("aria-pressed", String(filter.isOn));
+    icon.setAttribute("aria-pressed", String(isOpen));
     if (icon.parentElement !== place) place.append(icon);
   };
 
@@ -223,12 +225,17 @@ const lineStyle = `
     while (isFiltering && running < 2 && found.some(({ id }) => !verdicts.has(id))) work();
   }
 
-  const apply = (value) => {
-    filter = value ?? noFilter;
+  const restart = () => {
     if (line) line.input.value = filter.wish;
     verdicts = new Map();
     problem = null;
     update();
+  };
+
+  const apply = (value = noFilter) => {
+    if (value.isOn !== filter.isOn) isOpen = value.isOn;
+    filter = value;
+    restart();
   };
 
   const schedule = () => {
