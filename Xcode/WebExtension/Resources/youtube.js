@@ -4,12 +4,23 @@
 
   const isAdEntry = (entry) => entry?.command?.reelWatchEndpoint?.adClientParams?.isAd === true;
 
+  let asksWithoutAds = true;
+  let hasAsked = false;
+  let videoToReload = null;
+
+  const noteRefusal = (value) => {
+    if (!asksWithoutAds || !hasAsked || value.playabilityStatus?.status !== "UNPLAYABLE") return;
+    asksWithoutAds = false;
+    videoToReload = value.videoDetails?.videoId ?? null;
+  };
+
   const prune = (value, depth = 0) => {
     if (!isObject(value)) return value;
     if (Array.isArray(value)) {
       if (depth === 0) value.forEach((item) => prune(item, 1));
       return value;
     }
+    noteRefusal(value);
     for (const field of adFields) {
       if (field in value) delete value[field];
     }
@@ -28,14 +39,48 @@
     apply: (target, owner, values) => Reflect.apply(target, owner, values).then((value) => prune(value)),
   });
 
+  const isPremium = () =>
+    window.ytInitialData?.topbar?.desktopTopbarRenderer?.logo?.topbarLogoRenderer?.iconImage?.iconType ===
+    "YOUTUBE_PREMIUM_LOGO";
+
+  const withoutAds = (body) => {
+    if (!asksWithoutAds || !body?.context?.client || isPremium()) return body;
+    const request = body.playerRequest ?? body;
+    if (!request.playbackContext?.contentPlaybackContext) return body;
+    hasAsked = true;
+    const direct = { ...request, params: "eAFgAQ" };
+    return body.playerRequest ? { ...body, playerRequest: direct } : direct;
+  };
+
+  JSON.stringify = new Proxy(JSON.stringify, {
+    apply: (target, owner, [value, ...rest]) => Reflect.apply(target, owner, [withoutAds(value), ...rest]),
+  });
+
+  const pruneInitial = (value) => {
+    if (value?.adPlacements || value?.adSlots) videoToReload = value.videoDetails?.videoId ?? null;
+    return prune(value);
+  };
+
+  const reloadVideo = () => {
+    if (!videoToReload || window.location?.pathname !== "/watch") return;
+    const player = document.querySelector("#movie_player");
+    if (!player?.loadVideoById) return;
+    const id = videoToReload;
+    videoToReload = null;
+    if (player.getVideoData?.()?.video_id !== id) return;
+    player.loadVideoById(id, player.getPlayerResponse?.()?.playerConfig?.playbackStartConfig?.startSeconds ?? 0);
+  };
+
+  document.addEventListener("loadstart", reloadVideo, true);
+
   for (const name of ["ytInitialPlayerResponse", "ytInitialReelWatchSequenceResponse"]) {
-    let current = prune(window[name]);
+    let current = pruneInitial(window[name]);
     Object.defineProperty(window, name, {
       configurable: true,
       enumerable: true,
       get: () => current,
       set: (value) => {
-        current = prune(value);
+        current = pruneInitial(value);
       },
     });
   }
