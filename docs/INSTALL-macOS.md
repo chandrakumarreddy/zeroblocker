@@ -54,7 +54,7 @@ with a Developer ID and notarized by Apple.
 3. Open it, then turn on the extensions in Safari > Settings > Extensions.
 
 A file ending in `-unsigned.dmg` is not signed with a Developer ID or notarized. Only
-[previews](https://github.com/chandrakumarreddy/zeroblocker/releases/tag/preview-0.1.0-2) include one, and macOS and
+[previews](https://github.com/chandrakumarreddy/zeroblocker/releases/tag/preview-0.1.0-3) include one, and macOS and
 Safari need the extra steps listed there to run it.
 
 ## Homebrew
