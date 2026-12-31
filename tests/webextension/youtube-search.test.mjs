@@ -9,8 +9,7 @@ function result(id) {
     ...element("ytd-video-renderer"),
     attributes,
     querySelector(selector) {
-      if (selector === ".zeroblocker-fold") return this.children.find(({ className }) => className === "zeroblocker-fold") ?? null;
-      return selector === "a#video-title" ? { href: `/watch?v=${id}`, textContent: ` ${id} `, focus() {} } : null;
+      return selector === "a#video-title" ? { href: `/watch?v=${id}`, textContent: ` ${id} ` } : null;
     },
     getAttribute: (name) => attributes[name] ?? null,
     setAttribute: (name, value) => void (attributes[name] = value),
@@ -32,6 +31,7 @@ function element(tag) {
       for (const item of items) item.parentElement = this;
     },
     blur() {},
+    focus() {},
     remove() { this.parentElement?.children.splice(this.parentElement.children.indexOf(this), 1); this.parentElement = null; },
     attachShadow() { return this; },
   };
@@ -72,37 +72,25 @@ function search(videoFilter, judge, transcripts, { isNarrow = false } = {}) {
   const states = () => Object.fromEntries(Object.entries(items).map(([id, item]) => [id, item.attributes["data-zeroblocker"]]));
   const line = () => {
     const place = isNarrow ? masthead : box;
-    const [input, form, progress, status, submit, message] = ["input", "form", "progress", "span", "button", "p"].map((tag) => all(tag, place)[0]);
-    return { input, form, progress, status, submit, message };
+    const [input, form, progress, status, message] = ["input", "form", "progress", "span", "p"].map((tag) => all(tag, place)[0]);
+    const [clear, submit] = ["button", "submit"].map((type) => all("button", place).find((button) => button.type === type));
+    return { input, form, progress, status, clear, submit, message };
   };
-  const folds = () => Object.values(items).flatMap((item) => item.children).map((fold) => ({
-    text: all("span", fold)[0].textContent,
-    open: () => all("button", fold)[0].listeners.click({ stopPropagation() {} }),
-  }));
-  return { states, asked, root, saved, box, line, folds, change: (newValue) => change({ videoFilter: { newValue } }, "local") };
+  return { states, asked, items, root, saved, box, line, change: (newValue) => change({ videoFilter: { newValue } }, "local") };
 }
 
 const wish = "coding tutorials";
 
-test("results that do not fit are folded, and ones without a transcript stay", async () => {
+test("results that do not fit are marked with nothing added in their place, and ones without a transcript stay", async () => {
   const judge = ({ id }) => ({ isMatch: id === "good" });
-  const { states, asked, line, folds } = search({ isOn: true, wish }, judge, { good: "write code", bad: "big news", silent: "" });
+  const { states, asked, line, items } = search({ isOn: true, wish }, judge, { good: "write code", bad: "big news", silent: "" });
   await wait(20);
   assert.deepEqual(states(), { good: "match", bad: "other", silent: "unchecked" });
   assert.deepEqual(asked.map(({ id, excerpts }) => [id, ...excerpts]), [["good", "write code"], ["bad", "big news"]]);
   const { status, progress, submit } = line();
   assert.equal(status.textContent, "1 fit");
   assert.deepEqual([progress.hidden, submit.hidden], [true, true]);
-  assert.deepEqual(folds().map(({ text }) => text), ["bad"]);
-});
-
-test("opening a folded video shows only that one", async () => {
-  const { states, folds, line } = search({ isOn: true, wish }, () => ({ isMatch: false }), { one: "a", two: "b" });
-  await wait(20);
-  folds()[0].open();
-  assert.deepEqual(states(), { one: undefined, two: "other" });
-  assert.deepEqual(folds().map(({ text }) => text), ["two"]);
-  assert.equal(line().status.textContent, "0 fit");
+  assert.equal(items.bad.children.length, 0);
 });
 
 test("nothing is read or hidden while the filter is off or has no description", async () => {
@@ -156,6 +144,30 @@ test("the description is edited in the line, and an empty one stops filtering", 
   ]);
 });
 
+test("clearing removes the description and shows every video again", async () => {
+  const { line, states, saved, change } = search({ isOn: true, wish }, () => ({ isMatch: false }), { one: "text" });
+  await wait(20);
+  assert.deepEqual(states(), { one: "other" });
+  assert.equal(line().clear.hidden, false);
+  await line().clear.listeners.click();
+  assert.deepEqual(JSON.parse(JSON.stringify(saved)), [{ videoFilter: { isOn: true, wish: "" } }]);
+  change({ isOn: true, wish: "" });
+  assert.deepEqual(states(), { one: undefined });
+  assert.deepEqual([line().input.value, line().clear.hidden], ["", true]);
+});
+
+test("clearing text that was never applied only empties the line", async () => {
+  const { line, saved } = search({ isOn: true, wish: "" }, () => ({ isMatch: true }), { one: "text" });
+  await wait(10);
+  const { input, clear } = line();
+  assert.equal(clear.hidden, true);
+  input.value = "news";
+  input.listeners.input();
+  assert.equal(clear.hidden, false);
+  await clear.listeners.click();
+  assert.deepEqual([input.value, clear.hidden, saved.length], ["", true, 0]);
+});
+
 test("the line stays available when the search box is folded away", async () => {
   const { line, box } = search({ isOn: true, wish }, () => ({ isMatch: true }), { one: "text" }, { isNarrow: true });
   await wait(20);
@@ -181,12 +193,11 @@ test("a long transcript is sampled from start to end within the size limit", () 
 });
 
 test("turning the filter off shows every video again", async () => {
-  const { states, box, root, folds, change } = search({ isOn: true, wish }, () => ({ isMatch: false }), { bad: "big news" });
+  const { states, box, root, change } = search({ isOn: true, wish }, () => ({ isMatch: false }), { bad: "big news" });
   await wait(20);
   assert.deepEqual(states(), { bad: "other" });
   change({ isOn: false, wish });
   assert.deepEqual(states(), { bad: undefined });
   assert.equal(box.children.length, 0);
-  assert.equal(folds().length, 0);
   assert.deepEqual(root.attributes, {});
 });

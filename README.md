@@ -6,7 +6,7 @@ subscriptions, accounts, or ads. Built on
 
 ## Status
 
-In development. An unsigned [preview for Apple silicon Macs](https://github.com/chandrakumarreddy/zeroblocker/releases/tag/preview-0.1.0-2)
+In development. An unsigned [preview for Apple silicon Macs](https://github.com/chandrakumarreddy/zeroblocker/releases/tag/preview-0.1.0-3)
 is ready to download. For iPhone, iPad, and Apple Vision Pro, build from source.
 
 - The app downloads filter lists from their publishers, compiles them into Safari

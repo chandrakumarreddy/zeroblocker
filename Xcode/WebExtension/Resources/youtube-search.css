@@ -54,71 +54,8 @@ yt-searchbox:has(> #zeroblocker-videos) .ytSearchboxComponentSearchButton {
   border-bottom-right-radius: 0 !important;
 }
 
-ytd-search ytd-video-renderer[data-zeroblocker="other"] > :not(.zeroblocker-fold) {
+ytd-search ytd-video-renderer[data-zeroblocker="other"] {
   display: none !important;
-}
-
-.zeroblocker-fold {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  box-sizing: border-box;
-  width: 100%;
-  height: 44px;
-  padding: 0 8px 0 14px;
-  border-radius: 12px;
-  font: 400 14px Roboto, Arial, sans-serif;
-  color: #606060;
-  background: #f2f2f2;
-}
-
-.zeroblocker-fold::before {
-  content: "";
-  flex: none;
-  width: 16px;
-  height: 16px;
-  background: currentColor;
-  clip-path: polygon(20% 27%, 27% 20%, 50% 43%, 73% 20%, 80% 27%, 57% 50%, 80% 73%, 73% 80%, 50% 57%, 27% 80%, 20% 73%, 43% 50%);
-}
-
-.zeroblocker-fold strong {
-  flex: none;
-  font-weight: 500;
-}
-
-.zeroblocker-fold span {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.zeroblocker-fold button {
-  flex: none;
-  height: 44px;
-  padding: 0 12px;
-  border: 0;
-  font: inherit;
-  font-weight: 500;
-  color: #065fd4;
-  background: none;
-  cursor: pointer;
-}
-
-.zeroblocker-fold button:focus-visible {
-  border-radius: 12px;
-  outline: 2px solid currentColor;
-  outline-offset: -2px;
-}
-
-html[dark] .zeroblocker-fold {
-  color: #aaaaaa;
-  background: #272727;
-}
-
-html[dark] .zeroblocker-fold button {
-  color: #3ea6ff;
 }
 
 ytd-search ytd-video-renderer[data-zeroblocker="waiting"] ytd-thumbnail {
