@@ -23,12 +23,14 @@ enum VideoJudge {
         guard #available(macOS 26, iOS 26, visionOS 26, *) else { return ["problem": Problem.unsupported.rawValue] }
         do {
             let model = try availableModel()
+            var isRefused = false
             for places in [[0, 2, 4], [1, 3]] {
                 let parts = excerpts(of: check, at: places)
-                if !parts.isEmpty, let isMatch = try? await matches(check, content: parts, with: model) {
-                    return ["isMatch": isMatch]
-                }
+                guard !parts.isEmpty, let isMatch = try? await matches(check, content: parts, with: model) else { continue }
+                if isMatch { return ["isMatch": true] }
+                isRefused = true
             }
+            if isRefused { return ["isMatch": false] }
             let gist = try await gist(of: excerpts(of: check, at: [0, 2, 4]), with: model)
             return ["isMatch": try await matches(check, content: "What is shown:\n\(gist)", with: model)]
         } catch let problem as Problem {
