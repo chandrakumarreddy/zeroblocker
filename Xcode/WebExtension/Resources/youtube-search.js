@@ -24,10 +24,13 @@ const lineStyle = `
   label { flex: none; font-weight: 500; color: var(--zeroblocker-accent); }
   input { flex: 1; min-width: 0; height: 36px; padding: 0; border: 0; outline: 0; font: inherit; color: inherit; background: transparent; }
   input::placeholder, span, p { color: var(--zeroblocker-muted); }
-  span { flex: none; padding-right: 10px; }
+  span { flex: none; }
   button { flex: none; height: 32px; padding: 0 16px; border: 0; border-radius: 20px; font: inherit; font-weight: 500; color: var(--zeroblocker-on-accent); background: var(--zeroblocker-accent); cursor: pointer; }
   button:disabled { opacity: 0.4; cursor: default; }
   button:focus-visible { outline: 2px solid var(--zeroblocker-text); outline-offset: 1px; }
+  .clear { position: relative; width: 32px; padding: 0; color: var(--zeroblocker-muted); background: none; }
+  .clear::before { content: ""; position: absolute; inset: 8px; background: currentColor; clip-path: polygon(20% 27%, 27% 20%, 50% 43%, 73% 20%, 80% 27%, 57% 50%, 80% 73%, 73% 80%, 50% 57%, 27% 80%, 20% 73%, 43% 50%); }
+  .clear:hover { color: var(--zeroblocker-text); }
   progress { appearance: none; position: absolute; right: 20px; bottom: 0; left: 20px; width: calc(100% - 40px); height: 3px; border: 0; border-radius: 3px; overflow: hidden; background: var(--zeroblocker-track); }
   progress::-webkit-progress-bar { background: var(--zeroblocker-track); }
   progress::-webkit-progress-value { border-radius: 3px; background: var(--zeroblocker-accent); }
@@ -45,7 +48,6 @@ const lineStyle = `
   const transcripts = new Map();
   let filter = noFilter;
   let verdicts = new Map();
-  let opened = new Set();
   let problem = null;
   let running = 0;
   let timer = null;
@@ -114,14 +116,21 @@ const lineStyle = `
       id: "wish", type: "text", maxLength: 300, autocomplete: "off",
       placeholder: "Coding tutorials on building AI agents, no hype or news",
     });
+    const clear = make("button", { type: "button", className: "clear", title: "Clear filter", ariaLabel: "Clear filter" });
     const submit = make("button", { type: "submit", textContent: "Filter" });
     const status = make("span");
     const progress = make("progress", { ariaLabel: "Videos checked" });
     const message = make("p");
-    const form = make("form", {}, make("label", { htmlFor: "wish", textContent: "Only" }), input, status, submit, progress);
+    const form = make("form", {}, make("label", { htmlFor: "wish", textContent: "Only" }), input, status, clear, submit, progress);
     status.setAttribute("role", "status");
     message.setAttribute("role", "status");
     input.addEventListener("input", () => update());
+    clear.addEventListener("click", () => {
+      input.value = "";
+      input.focus();
+      update();
+      return filter.wish ? save({ wish: "" }) : undefined;
+    });
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       input.blur();
@@ -129,7 +138,7 @@ const lineStyle = `
     });
     for (const name of ["keydown", "keypress", "keyup"]) host.addEventListener(name, (event) => event.stopPropagation());
     host.attachShadow({ mode: "closed" }).append(make("style", { textContent: lineStyle }), form, message);
-    return { host, input, submit, status, progress, message };
+    return { host, input, clear, submit, status, progress, message };
   };
 
   const showLine = (found) => {
@@ -153,6 +162,7 @@ const lineStyle = `
     const status = isEditing || problem ? "" : videoStatus(values);
     if (line.status.textContent !== status) line.status.textContent = status;
     line.status.hidden = !status;
+    line.clear.hidden = !wish && !filter.wish;
     line.submit.hidden = !isEditing;
     line.submit.disabled = wish === filter.wish;
     line.progress.max = Math.max(values.length, 1);
@@ -163,24 +173,6 @@ const lineStyle = `
     line.message.hidden = !message;
     document.documentElement.setAttribute("data-zeroblocker-line", message ? "message" : "");
     if (line.host.parentElement !== place) place.append(line.host);
-  };
-
-  const showFold = ({ item, id, title }, isFolded) => {
-    const fold = item.querySelector(".zeroblocker-fold");
-    if (isFolded && fold?.video === id) return;
-    fold?.remove();
-    if (!isFolded) return;
-    const open = make("button", { type: "button", textContent: "Open", ariaLabel: `Open ${title}` });
-    open.addEventListener("click", (event) => {
-      event.stopPropagation();
-      opened.add(id);
-      update();
-      item.querySelector("a#video-title")?.focus();
-    });
-    item.append(make(
-      "div", { className: "zeroblocker-fold", video: id },
-      make("strong", { textContent: "Doesn't fit" }), make("span", { textContent: title }), open,
-    ));
   };
 
   const work = async () => {
@@ -201,12 +193,10 @@ const lineStyle = `
     timer = null;
     const isFiltering = isActive() && filter.wish && !problem;
     const found = results();
-    for (const result of found) {
-      const { item, id } = result;
-      const verdict = isFiltering && !opened.has(id) ? (verdicts.get(id) ?? "waiting") : null;
+    for (const { item, id } of found) {
+      const verdict = isFiltering ? (verdicts.get(id) ?? "waiting") : null;
       if (verdict === null) item.removeAttribute("data-zeroblocker");
       else if (item.getAttribute("data-zeroblocker") !== verdict) item.setAttribute("data-zeroblocker", verdict);
-      showFold(result, verdict === "other");
     }
     showLine(found);
     while (isFiltering && running < 2 && found.some(({ id }) => !verdicts.has(id))) work();
@@ -216,7 +206,6 @@ const lineStyle = `
     filter = value ?? noFilter;
     if (line) line.input.value = filter.wish;
     verdicts = new Map();
-    opened = new Set();
     problem = null;
     update();
   };
