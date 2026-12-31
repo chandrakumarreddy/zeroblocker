@@ -132,6 +132,10 @@ open build/ZeroBlocker.app
 
 `make bootstrap` generates `swift/SafariCore` and `Xcode/ZeroBlocker.xcodeproj`. Run it again after you change the Blood dependency. `make wasm` builds `build/SafariScripts.wasm`.
 
+### Check YouTube playback
+
+After you change `youtube.js`, and before you install a build, run `make check-youtube`. It opens YouTube in a web view, reloads a video, opens the next one, and fails if either is paused, muted, showing an ad or loaded twice.
+
 ### Check that blocking works
 
 ```sh

@@ -2,7 +2,7 @@ VERSION := $(shell cat VERSION)
 COMMIT := $(shell git rev-parse --short HEAD)
 export PATH := $(HOME)/.blood/bin:$(PATH)
 
-.PHONY: bootstrap project mac test wasm
+.PHONY: bootstrap project mac test check-youtube wasm
 
 bootstrap:
 	./scripts/build-core.sh
@@ -22,6 +22,12 @@ mac: project
 test: project
 	xcodebuild -quiet -project Xcode/ZeroBlocker.xcodeproj -scheme ZeroBlockerTests \
 		-destination 'platform=macOS,arch=arm64' -derivedDataPath .build/DerivedData test
+
+check-youtube:
+	node --test --test-reporter=dot tests/webextension/youtube.test.mjs
+	mkdir -p .build
+	swiftc -O scripts/check-youtube.swift -o .build/check-youtube
+	.build/check-youtube
 
 wasm:
 	./scripts/build-wasm.sh

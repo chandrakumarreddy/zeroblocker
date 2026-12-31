@@ -10,7 +10,16 @@ function youtube(globals = {}) {
     querySelector: () => null,
     addEventListener: (type, listener) => (listeners[type] = listener),
   };
-  const target = page({ document, Response: LocalResponse, CSSStyleSheet: class { replaceSync() {} }, ...globals });
+  class HTMLMediaElement {
+    closest(selector) {
+      return selector === "#movie_player" ? {} : null;
+    }
+    play() {
+      this.plays = (this.plays ?? 0) + 1;
+      return Promise.resolve();
+    }
+  }
+  const target = page({ document, HTMLMediaElement, DOMException, navigator: {}, Response: LocalResponse, CSSStyleSheet: class { replaceSync() {} }, ...globals });
   LocalResponse.prototype.json = Response.prototype.json;
   target.run(read("youtube.js"));
   return { ...target, document, listeners };
@@ -83,8 +92,8 @@ test("Premium accounts keep their own video requests", () => {
   assert.deepEqual(sent(target, body), body);
 });
 
-function watchPage(pathname, initial, seconds) {
-  const target = youtube({ location: { pathname, search: "" } });
+function openWatchPage(pathname, initial, seconds, globals = {}) {
+  const target = youtube({ location: { pathname, search: "" }, ...globals });
   const loads = [];
   target.document.querySelector = (selector) =>
     selector === "#movie_player"
@@ -96,10 +105,14 @@ function watchPage(pathname, initial, seconds) {
       : null;
   target.context.initial = initial;
   target.run("ytInitialPlayerResponse = initial");
-  const start = () => target.listeners.loadstart();
-  start();
-  start();
-  return { target, loads, start };
+  return { target, loads, start: () => target.listeners.loadstart() };
+}
+
+function watchPage(...values) {
+  const opened = openWatchPage(...values);
+  opened.start();
+  opened.start();
+  return opened;
 }
 
 test("a first video that came with ads is loaded once more from its start time", () => {
@@ -107,6 +120,55 @@ test("a first video that came with ads is loaded once more from its start time",
   assert.deepEqual(watchPage("/watch", withAds(), 42).loads, [["clip", 42]]);
   assert.deepEqual(watchPage("/watch", { videoDetails: { videoId: "clip" } }).loads, []);
   assert.deepEqual(watchPage("/embed/clip", withAds()).loads, []);
+});
+
+const firstWithAds = { adSlots: [1], videoDetails: { videoId: "clip" } };
+
+test("a first video that came with ads is swapped before Safari sees it play", async () => {
+  const { target, loads, start } = openWatchPage("/watch", structuredClone(firstWithAds), 42);
+  target.run("video = new HTMLMediaElement()");
+  await assert.rejects(target.run("video.play()"), { name: "AbortError" });
+  assert.equal(target.run("video.plays"), undefined);
+  assert.deepEqual(loads, [["clip", 42]]);
+  await target.run("video.play()");
+  start();
+  assert.equal(target.run("video.plays"), 1);
+  assert.equal(loads.length, 1);
+});
+
+test("a click on play and a first video without ads start right away", async () => {
+  const clicked = openWatchPage("/watch", structuredClone(firstWithAds), 0, { navigator: { userActivation: { isActive: true } } });
+  const plain = openWatchPage("/watch", { videoDetails: { videoId: "clip" } });
+  for (const { target, loads } of [clicked, plain]) {
+    target.run("video = new HTMLMediaElement()");
+    await target.run("video.play()");
+    assert.equal(target.run("video.plays"), 1);
+    assert.deepEqual(loads, []);
+  }
+});
+
+function answered(target, videoId) {
+  const audioConfig = { loudnessDb: -5, muteOnStart: true };
+  target.context.text = JSON.stringify({ videoDetails: { videoId }, playerConfig: { audioConfig } });
+  return JSON.parse(target.run("JSON.stringify(JSON.parse(text))")).playerConfig.audioConfig;
+}
+
+test("a video requested without ads starts with sound", async () => {
+  const target = youtube();
+  sent(target, { context, videoId: "clip", playbackContext: playback });
+  assert.deepEqual(answered(target, "clip"), { loudnessDb: -5 });
+  assert.deepEqual((await target.run("new Response(text).json()")).playerConfig.audioConfig, { loudnessDb: -5 });
+  sent(target, { context, playerRequest: { videoId: "next", playbackContext: playback }, watchNextRequest: {} });
+  assert.deepEqual(answered(target, "next"), { loudnessDb: -5 });
+});
+
+test("hover previews keep their own request and stay muted", () => {
+  const target = youtube();
+  const preview = { context, videoId: "clip", params: "YAHIAQGiBhUB", playbackContext: playback };
+  sent(target, { context, videoId: "clip", playbackContext: playback });
+  assert.deepEqual(sent(target, preview), preview);
+  assert.equal(answered(target, "clip").muteOnStart, true);
+  assert.equal(answered(target, "other").muteOnStart, true);
 });
 
 test("a video YouTube refuses to play this way is requested the normal way", () => {
