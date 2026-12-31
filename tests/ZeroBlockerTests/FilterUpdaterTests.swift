@@ -197,6 +197,19 @@ final class FilterUpdaterTests: XCTestCase {
         }
     }
 
+    func testRulesAreBuiltWhenProtectionIsOff() async throws {
+        var preferences = Preferences()
+        preferences.isProtectionOn = false
+        let output = directory.appendingPathComponent("output")
+        let built = try await makeLibrary().build([], for: preferences, into: output)
+        XCTAssertNil(built.problem)
+        let rebuilt = try await makeLibrary().build(nil, for: preferences, into: output)
+        XCTAssertNil(rebuilt.problem)
+        XCTAssertEqual(rebuilt.digests, built.digests)
+        let rules = try XCTUnwrap(SharedStore(directory: output, isShared: false).rules(for: .ads))
+        XCTAssertEqual(try JSONDecoder().decode([SafariRule].self, from: rules).count, 1)
+    }
+
     private func makeLibrary() throws -> FilterLibrary {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [StubProtocol.self]

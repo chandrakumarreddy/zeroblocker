@@ -52,8 +52,10 @@ const lineStyle = `
   let running = 0;
   let timer = null;
   let line = null;
+  let icon = null;
 
-  const isActive = () => filter.isOn && location.pathname === "/results";
+  const isSearch = () => location.pathname === "/results";
+  const isActive = () => filter.isOn && isSearch();
 
   const results = () =>
     [...document.querySelectorAll("ytd-search ytd-video-renderer")].flatMap((item) => {
@@ -141,9 +143,25 @@ const lineStyle = `
     return { host, input, clear, submit, status, progress, message };
   };
 
-  const showLine = (found) => {
-    const box = isActive() ? document.querySelector("yt-searchbox") : null;
-    const place = box?.offsetWidth > 0 ? box : isActive() && document.querySelector("ytd-masthead");
+  const makeIcon = () => {
+    const made = make("button", { id: "zeroblocker-toggle", type: "button", title: "Filter videos", ariaLabel: "Filter videos" });
+    made.addEventListener("click", (event) => {
+      event.stopPropagation();
+      return save({ isOn: !filter.isOn });
+    });
+    return made;
+  };
+
+  const showIcon = (isFolded) => {
+    const place = isSearch() && document.querySelector(isFolded ? "ytd-masthead #center" : "yt-searchbox .ytSearchboxComponentInputBox");
+    if (!place) return icon?.remove();
+    icon ??= makeIcon();
+    icon.setAttribute("aria-pressed", String(filter.isOn));
+    if (icon.parentElement !== place) place.append(icon);
+  };
+
+  const showLine = (found, box, isFolded) => {
+    const place = isActive() && (isFolded ? document.querySelector("ytd-masthead") : box);
     if (!place) {
       if (line) {
         line.host.remove();
@@ -198,7 +216,10 @@ const lineStyle = `
       if (verdict === null) item.removeAttribute("data-zeroblocker");
       else if (item.getAttribute("data-zeroblocker") !== verdict) item.setAttribute("data-zeroblocker", verdict);
     }
-    showLine(found);
+    const box = isSearch() ? document.querySelector("yt-searchbox") : null;
+    const isFolded = !(box?.offsetWidth > 0);
+    showIcon(isFolded);
+    showLine(found, box, isFolded);
     while (isFiltering && running < 2 && found.some(({ id }) => !verdicts.has(id))) work();
   }
 
@@ -211,7 +232,7 @@ const lineStyle = `
   };
 
   const schedule = () => {
-    if (filter.isOn) timer ??= setTimeout(update, 200);
+    if (isSearch() || icon?.parentElement) timer ??= setTimeout(update, 200);
   };
   const observer = new MutationObserver(schedule);
   observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["href"] });

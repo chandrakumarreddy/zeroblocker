@@ -1,3 +1,54 @@
+#zeroblocker-toggle {
+  flex: none;
+  align-self: center;
+  width: 32px;
+  height: 32px;
+  margin: 0 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: #0f0f0f;
+  background:
+    linear-gradient(currentColor 0 0) center 10px / 16px 2px no-repeat,
+    linear-gradient(currentColor 0 0) center 15px / 10px 2px no-repeat,
+    linear-gradient(currentColor 0 0) center 20px / 4px 2px no-repeat;
+  cursor: pointer;
+}
+
+#zeroblocker-toggle:hover {
+  background-color: #0000001a;
+}
+
+#zeroblocker-toggle[aria-pressed="true"] {
+  color: #0062cc;
+  background-color: #0062cc26;
+}
+
+#zeroblocker-toggle:focus-visible {
+  outline: 2px solid currentColor;
+}
+
+html[dark] #zeroblocker-toggle {
+  color: #f1f1f1;
+}
+
+html[dark] #zeroblocker-toggle:hover {
+  background-color: #ffffff33;
+}
+
+html[dark] #zeroblocker-toggle[aria-pressed="true"] {
+  color: #6cb4ff;
+  background-color: #6cb4ff33;
+}
+
+.ytSearchboxComponentInputBox:has(> #zeroblocker-toggle) > .ytSearchboxComponentClearButtonWrapper {
+  order: 1;
+}
+
+ytd-masthead #center > #zeroblocker-toggle {
+  order: -1;
+}
+
 #zeroblocker-videos {
   --zeroblocker-text: #0f0f0f;
   --zeroblocker-muted: #5c5c61;

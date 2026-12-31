@@ -57,7 +57,7 @@ struct FilterCompilation: Sendable {
     init?(contentsOf url: URL) {
         guard let file = try? Data(contentsOf: url, options: .alwaysMapped), file.count > 8 else { return nil }
         let length = file.withUnsafeBytes { $0.loadUnaligned(fromByteOffset: file.count - 8, as: Int.self) }
-        guard length > 0, length < file.count - 8,
+        guard length > 0, length <= file.count - 8,
             let index = try? PropertyListDecoder().decode(Index.self, from: file.dropLast(8).suffix(length)),
             index.lists.count == Subcategory.allCases.count, index.exceptions.count == index.lists.count,
             index.sources.count == index.scriptlets.count,

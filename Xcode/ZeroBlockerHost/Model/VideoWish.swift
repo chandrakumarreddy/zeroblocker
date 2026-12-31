@@ -34,8 +34,8 @@ struct VideoWish: Equatable, Sendable {
     private mutating func want(_ text: Substring) {
         let filler = /^\s*(?:(?:please|only|just|and|but|or|i|want|need|to|see|watch|show|give|find|me|us)\b\s*)+/.ignoresCase()
         let phrase = text.trimmingPrefix(filler)
-        for part in phrase.split(separator: /\s+(?=(?:for|about|on|in|from|with|by)\s)/.ignoresCase()) {
-            add(part, to: \.wanted)
+        for part in phrase.split(separator: /\s+(?=(?:for|about|on|in|from|with|by)(?:\s|$))/.ignoresCase()) {
+            if part.wholeMatch(of: /\s*(?:for|about|on|in|from|with|by)?\s*/.ignoresCase()) == nil { add(part, to: \.wanted) }
         }
     }
 
